@@ -9,7 +9,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--render-stickers"), i + 1 < Co
     exit(0)
 }
 
-// 扩展（比如「屏幕向导」）借输入法的 AI 服务：请求从 stdin 进、结果从 stdout 出（Extensions.swift）
+// 小飞借输入法的 AI 服务：请求从 stdin 进、结果从 stdout 出（Extensions.swift）
 if CommandLine.arguments.contains("--ext-ai") {
     Extensions.serveAI()
     exit(0)
@@ -29,6 +29,16 @@ if let i = CommandLine.arguments.firstIndex(of: "--settings-selftest"), i + 1 < 
 // 开发用：Typefly --english-selftest：用假的输入框按键打英文，看候选、空格纠正、回车 Tab Esc 对不对
 if CommandLine.arguments.contains("--english-selftest") {
     MainActor.assumeIsolated { EnglishSelfTest.run() }
+}
+
+// 开发用：Typefly --mixed-english-selftest：中文、日文里夹着打英文单词（hello、Hello、ABC）
+if CommandLine.arguments.contains("--mixed-english-selftest") {
+    MainActor.assumeIsolated { MixedEnglishSelfTest.run() }
+}
+
+// 开发用：Typefly --terms-selftest：我的词和术语（解析、提示词、语音识别后的本地纠正；不连 AI）
+if CommandLine.arguments.contains("--terms-selftest") {
+    MainActor.assumeIsolated { MyTermsSelfTest.run() }
 }
 
 // 开发用：Typefly --bubble-selftest：选中只读文字的译文框（不用 AI，TF_SHOT=路径 截一张）
@@ -113,7 +123,7 @@ DebugLog.write("启动 \(AppInfo.version) 辅助功能权限 \(SelectionTranslat
 DistributedNotificationCenter.default().addObserver(forName: .init("com.typefly.openSettings"), object: nil, queue: .main) { _ in
     MainActor.assumeIsolated { SettingsWindowController.shared.show() }
 }
-// 屏幕向导送测试按键前告诉一声：这时的双击 Control 不是用户按的
+// 小飞送测试按键前告诉一声：这时的双击 Control 不是用户按的
 // （输入法进程从不在前面：用 deliverImmediately，免得系统攒着等它到前面才送）
 final class GuideSyntheticObserver: NSObject {
     @objc func noted(_ n: Notification) { MainActor.assumeIsolated { TypeflyInputController.guideSyntheticAt = Date() } }
@@ -128,6 +138,6 @@ DistributedNotificationCenter.default().addObserver(forName: ScreenshotHotKey.ch
     MainActor.assumeIsolated { ScreenshotHotKey.shared.register() }
 }
 MainActor.assumeIsolated { PermissionFix.resumeScreenshotIfNeeded() }
-// 加载扩展：装了「屏幕向导」就在后台打开它（双击 Control、⌃⌥G 由它自己管）
+// 加载扩展：装了小飞就在后台打开它（双击 Control、⌃⌥G 由它自己管）
 Extensions.loadInstalled()
 NSApplication.shared.run()

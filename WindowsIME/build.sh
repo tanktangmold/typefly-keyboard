@@ -3,7 +3,7 @@
 #   ./build.sh          编译 64 位和 32 位输入法 DLL 和后台程序 Typefly.exe（~/.dotnet/dotnet），放到 build/Typefly-Windows-<版本>/，再压成 zip
 set -e
 cd "${0:A:h}"
-VERSION=0.9.12
+VERSION=0.9.21
 export LC_ALL=en_US.UTF-8   # 没有 UTF-8 环境时 makensis 读不了中文脚本（Bad text encoding）
 IFS=. read MAJ MIN PAT <<< "$VERSION"
 ROOT=..
@@ -44,6 +44,20 @@ cp $OUT/obj/helper/Typefly.exe $PKG/files/
 # 0.9.0 按住说话的本机识别（tools/build_asr.sh 编好的 whisper.cpp）：AVX2 一份、老 CPU 一份；模型不放进安装包（设置里下载）
 cp asr/bin/typefly_asr.dll asr/bin/typefly_asr_sse.dll $PKG/files/
 cp asr/bin/WHISPER_LICENSE.txt $PKG/files/core/
+# 0.9.21（用户 12-29）：小飞（Typefly Desk）和输入法一起装，在安装文件夹的 guide\ 里（还是单独的程序：看屏幕、点按钮的权限只在它那里）。
+# 代码只有一份：typefly-desk 仓库（这台电脑上 typefly-desk-speed/win-repo），单独版也从它编；这里不再留副本（旧的 WindowsIME/guide 已删）
+DESK=${DESK:-$ROOT/typefly-desk-speed/win-repo}
+SPEECH=${TYPEFLY_SPEECH:-$ROOT/typefly-desk-speed/release-windows/speech}
+SHERPA=${NUGET_PACKAGES:-$HOME/.nuget/packages}/org.k2fsa.sherpa.onnx.runtime.win-x64/2.0.4/runtimes/win-x64/native
+shasum -a 256 -c - <<SUMS
+c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51  $SPEECH/SenseVoiceSmall.int8.onnx
+f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc  $SPEECH/tokens.txt
+SUMS
+$DOTNET publish $DESK/windows/TypeflyGuide.csproj -c Release -nologo -v q -o $OUT/obj/guide
+mkdir -p $PKG/files/guide/speech "$PKG/files/guide/浏览器扩展"
+cp $OUT/obj/guide/TypeflyGuide.exe $PKG/files/guide/   # 本机识别的 typefly_asr*.dll 用输入法那两份（上一层），不重复放
+cp $SPEECH/{SenseVoiceSmall.int8.onnx,tokens.txt} $SHERPA/{onnxruntime,sherpa-onnx-c-api}.dll $DESK/windows/asr/SPEECH_LICENSES.txt $PKG/files/guide/speech/
+cp $DESK/extension/{manifest.json,sw.js,page.js} "$PKG/files/guide/浏览器扩展/"
 
 cp $ROOT/KeyboardUI/Resources/pinyin_dict.txt $ROOT/KeyboardUI/Resources/pinyin_bigram.txt \
    $ROOT/KeyboardUI/Resources/PINYIN_DICT_LICENSE.txt $ROOT/KeyboardUI/Resources/ja_dict.txt $ROOT/KeyboardUI/Resources/ja_conn.bin $ROOT/KeyboardUI/Resources/JA_DICT_LICENSE.txt $PKG/files/core/

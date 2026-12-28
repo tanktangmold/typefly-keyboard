@@ -99,3 +99,50 @@ final class EnglishWords: @unchecked Sendable {
         return out
     }
 }
+
+// MARK: - 中文、日文里夹着打英文单词（iPhone、Mac 共用；Windows 的 C++ 照这个写）
+//
+// 12-19 用户：拼音、日文里打 hello 就该跳出 hello；按了大写键打 Hello、ABC 时候选是原样的字母和英文词。
+// 规则：
+// - 正好是一个英文词（常用词表或自己打过）：排前面；再补以它开头的常用词（打 3 个字母起，而且要有元音：拼音简拼 nh、wsm 全是辅音）
+// - 打的是大写开头，词也大写开头；全是大写（ABC）就全大写
+// - 字母拼得成拼音 / 假名（men、change、make）：只给正好对上的英文词，排第三，不抢中文日文
+// - 拼不成、正好是常用英文词、4 个字母以上（hello、there）：排第一（空格上屏它）；不然排第二
+enum MixedEnglish {
+    static func words(_ letters: String, count: (String) -> Int, mine: (String) -> [String], limit: Int = 3) -> [String] {
+        guard letters.count >= 2, letters.allSatisfy({ $0.isASCII && $0.isLetter }) else { return [] }
+        let low = letters.lowercased()
+        let allCaps = letters == letters.uppercased()
+        let capital = letters.first?.isUppercase == true
+        func fit(_ w: String) -> String {
+            if allCaps { return w.uppercased() }
+            return capital && w == w.lowercased() ? w.prefix(1).uppercased() + w.dropFirst() : w
+        }
+        let en = EnglishWords.shared
+        var out: [String] = []
+        if en.contains(low) || count(low) > 0 {
+            out.append(en.completions(prefix: low, limit: 1).first { $0.lowercased() == low } ?? low)
+        }
+        if low.count >= 3, low.contains(where: { "aeiou".contains($0) }) {
+            for w in mine(low) + en.completions(prefix: low, limit: 6) where w.count > low.count {
+                if !out.contains(where: { $0.lowercased() == w.lowercased() }) { out.append(w) }
+            }
+        }
+        return out.prefix(limit).map(fit)
+    }
+
+    /// 要插进候选的英文词和插在第几个。native：这串字母整个拼得成拼音 / 假名
+    static func plan(_ raw: String, native: Bool, existing: [String],
+                     count: (String) -> Int, mine: (String) -> [String]) -> (words: [String], at: Int) {
+        let low = raw.lowercased()
+        let en = EnglishWords.shared
+        let exact = en.contains(low) || count(low) > 0
+        var list = words(raw, count: count, mine: mine)
+        if native { list = exact ? Array(list.prefix(1)) : [] }
+        list = list.filter { !existing.contains($0) }
+        guard !list.isEmpty else { return ([], 0) }
+        let common = exact && !native && raw.count >= 4 && (en.rank(low) ?? Int.max) < 8000
+        let at = native ? min(2, existing.count) : (common ? 0 : min(1, existing.count))
+        return (list, at)
+    }
+}

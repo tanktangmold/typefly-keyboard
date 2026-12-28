@@ -453,7 +453,24 @@ internal static class Voice
         text = fixedText;
         string how = fixes > 0 ? $"按常用词改 {fixes} 处，原样" : "原样";
         long polishMs = 0;
-        if (ImePrefs.VoicePolish && Translator.Ready)
+        // 0.9.16 说意思，不说句子：15 分钟内选中 / 拷贝过对方的话 → 把说的意思写成对方语言的完整回复，再显示母语意思（和 Mac 1.0.100 一样）
+        Language? replyLang = null;
+        if (Translator.Ready && ClipboardWatcher.FreshPartnerText is { } conv && Language.Find(ImePrefs.PartnerLanguage) is { } pl)
+        {
+            Post(() => { if (my == gen) VoiceBar.Working(L.T("正在写回复…")); });
+            sw.Restart();
+            try
+            {
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+                limit.CancelAfter(15000);
+                var reply = await Translator.VoiceReplyAsync(text, pl, conv, limit.Token);
+                if (reply.Length > 0) { text = reply; replyLang = pl; how = $"写成{pl.Code}回复"; }
+            }
+            catch (Exception e) when (!cts.IsCancellationRequested) { how = $"语音回复没成（{e.GetType().Name}），原样"; }
+            catch { return; }
+            polishMs = sw.ElapsedMilliseconds;
+        }
+        else if (ImePrefs.VoicePolish && Translator.Ready)
         {
             Post(() => { if (my == gen) VoiceBar.Working(L.T("正在整理…")); });
             sw.Restart();
@@ -475,6 +492,8 @@ internal static class Voice
             state = Idle;
             VoiceBar.Hide();
             string where = Insert(final);
+            if (replyLang != null && ImePrefs.ShowMeaning && Language.Find(ImePrefs.MeaningLanguage) is { } native && native.Code != replyLang.Code)
+                _ = MeaningCard.RunAsync(MeaningCard.NextSeq, caret, native, final, replyLang);
             Log.Write($"按住说话（{route}）：{seconds:0.0} 秒，识别 {asrMs} ms，{final.Length} 字，{how}{(polishMs > 0 ? $" {polishMs} ms" : "")}，{where}（{styleTag}）");
         });
     }

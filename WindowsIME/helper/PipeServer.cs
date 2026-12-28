@@ -228,7 +228,7 @@ internal static class PipeServer
                     OnUiAsync(Help.Show);
                     return Ok();
                 case "look":
-                    // 扩展（屏幕向导）借输入法的 AI 服务：带截图问一次
+                    // 扩展（小飞）借输入法的 AI 服务：带截图问一次
                     return Ok(await Extensions.LookAsync(Arg(1)));
                 case "guide":
                     OnUiAsync(Extensions.OpenGuide);

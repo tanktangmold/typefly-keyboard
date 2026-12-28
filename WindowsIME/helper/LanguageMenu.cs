@@ -62,6 +62,7 @@ internal static class LanguageMenu
         m.Items.Add(new ToolStripMenuItem(L.T("语音输入…"), null, (_, _) => SettingsPanel.ShowPageAt(at, "voice"))
             { ShortcutKeyDisplayString = ImePrefs.VoiceOn ? L.F("按住{0}", Voice.KeyLabel(ImePrefs.VoiceKey)) : L.T("关") });
         m.Items.Add(L.T("iPhone 版（App Store）…"), null, (_, _) => PhoneApp.Open("菜单"));   // 0.9.4 和 Mac 1.0.80 一样
+        m.Items.Add(L.T("意见反馈…"), null, (_, _) => Feedback.Open("菜单"));   // 0.9.15 和 iPhone、Mac 一样
         m.Items.Add(L.T("设置（AI 服务、说话风格、快捷键）…"), null, (_, _) => SettingsPanel.ShowAt(at));
         m.Items.Add(new ToolStripMenuItem($"自由输入法 Typefly {Tray.Version}") { Enabled = false });
         return m;

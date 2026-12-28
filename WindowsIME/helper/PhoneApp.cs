@@ -119,3 +119,32 @@ internal static class QrTest
     }
 }
 #endif
+
+/// 0.9.15 意见反馈（用户 12-19，和 iPhone、Mac 一样）：设置 › 帮助与修复、右键菜单「意见反馈…」打开一封写好收件人、
+/// 版本、国家或地区的邮件。不用服务器、不用第三方，用户在自己的邮件程序里点发送；没有邮件程序就把地址拷贝下来
+internal static class Feedback
+{
+    public const string Address = "tank.tang.mold@gmail.com";
+
+    public static string Details()
+    {
+        var region = System.Globalization.RegionInfo.CurrentRegion;
+        return $"Typefly Windows {Tray.Version} · {region.EnglishName} ({region.TwoLetterISORegionName}) · " +
+               $"{System.Globalization.CultureInfo.CurrentUICulture.Name} · Windows {Environment.OSVersion.Version}";
+    }
+
+    public static void Open(string from)
+    {
+        Log.Write($"打开意见反馈邮件（{from}）");
+        var region = System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName;
+        string url = $"mailto:{Address}?subject={Uri.EscapeDataString($"Typefly feedback (Windows) · {region}")}" +
+                     $"&body={Uri.EscapeDataString("\n\n— " + Details())}";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception e)
+        {
+            Log.Write($"没有邮件程序（{e.GetType().Name}）：拷贝地址");
+            try { Clipboard.SetText(Address); } catch { }
+            MessageBox.Show(L.F("这台电脑没有设置邮件程序。邮箱地址已拷贝，请发到 {0}", Address), L.T("意见反馈"));
+        }
+    }
+}

@@ -179,6 +179,18 @@ final class MacSettingsModel: ObservableObject {
         didSet { s.myStyleSamples = myStyleText.components(separatedBy: "\n\n") }
     }
     @Published var showMyStyle = false
+    /// 我的词和术语（Shared/MyTerms.swift）：存的时候整理，编辑框里保持用户打的样子
+    @Published var myTermsText = MyTerms.text {
+        didSet { MyTerms.text = myTermsText; myTermsCount = MyTerms.all.count }
+    }
+    @Published var myTermsCount = MyTerms.all.count
+    func exportMyTerms() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Typefly-my-terms.txt"
+        panel.allowedContentTypes = [.plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? MyTerms.exportText().write(to: url, atomically: true, encoding: .utf8)
+    }
     @Published var clipboard: Bool { didSet { Prefs.clipboardMeaning = clipboard } }
     @Published var punctuation: Bool { didSet { Prefs.chinesePunctuation = punctuation } }
     @Published var readLanguage: String { didSet { Prefs.readLanguage = readLanguage } }
@@ -501,6 +513,7 @@ struct MacSettingsView: View {
             }
             Spacer(minLength: 12)
             phoneCard
+            feedbackCard
         }
         .padding(.horizontal, 10)
         .padding(.top, 10)
@@ -642,6 +655,28 @@ struct MacSettingsView: View {
                 Text("说话风格（翻译、润色都按它）")
             } footer: {
                 Text("看例子挑一种口气。⌃` 润色时如果刚选中、拷贝过对方的话，会一起看，按场合写：闲聊就轻松，客户催货就先客气安抚、再把问的每一点答到，没有的信息用【】留给你填").font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                TextEditor(text: $m.myTermsText)
+                    .font(.body)
+                    .frame(minHeight: 80)
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
+                    .overlay(alignment: .topLeading) {
+                        if m.myTermsText.isEmpty {
+                            Text("一行一条，例如：\n报关 = 通関\nTypefly").foregroundStyle(.tertiary).padding(.top, 1).padding(.leading, 5)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                HStack {
+                    Text("\(m.myTermsCount) 条").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("导出…") { m.exportMyTerms() }.disabled(m.myTermsCount == 0)
+                }
+            } header: {
+                Text("我的词和术语")
+            } footer: {
+                Text("人名、公司名、型号、行业词。「词 = 译法」：翻译时一律这样译；只写词：原样保留、不翻。按住说话认错了（同音字、大小写）也按它改回来。只存在这台 Mac 上，翻译、润色时只带用得上的几条给 AI").font(.caption).foregroundStyle(.secondary)
             }
 
             Section("译完以后") {
@@ -842,6 +877,19 @@ struct MacSettingsView: View {
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("在 App Store 打开") { PhoneApp.open() }.controlSize(.small)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
+    }
+
+    /// 意见反馈：左栏 iPhone 卡片下面
+    private var feedbackCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("意见反馈").font(.callout.weight(.semibold))
+            Text("有想法、觉得哪里不好用，直接告诉我们。我们会加进更新清单，Typefly 会一直更新。")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("写邮件给我们") { FeedbackMail.open() }.controlSize(.small)
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))

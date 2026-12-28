@@ -51,7 +51,8 @@ $exitCode = 0
 $registrationsRemoved = $false
 $attemptedUnregistrations = [Collections.Generic.List[object]]::new()
 try {
-  $dest = Join-Path $env:ProgramFiles 'Typefly'
+  # 装在哪就卸哪（0.9.21 起能装到别的盘）：这个脚本就在安装文件夹里
+  $dest = if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'TypeflyIME64.dll')) { $PSScriptRoot } else { Join-Path $env:ProgramFiles 'Typefly' }
   # Leave files and uninstall entry in place when COM/TSF unregistration fails.
   $targets = @(
     @{ Regsvr = "$env:SystemRoot\System32\regsvr32.exe"; Path = (Join-Path $dest 'TypeflyIME64.dll'); Label = 64 }
@@ -72,8 +73,18 @@ try {
     Remove-ItemProperty -LiteralPath $runPath -Name 'Typefly'
   }
   $registrationsRemoved = $true
+  # 小飞的开机项、位置登记（指到这里的才删：单独装的 Typefly Desk 不动）
+  try {
+    $userRun = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    $v = (Get-ItemProperty -LiteralPath $userRun -Name 'TypeflyGuide' -ErrorAction Stop).TypeflyGuide
+    if ($v -like "*$dest\guide\*") { Remove-ItemProperty -LiteralPath $userRun -Name 'TypeflyGuide' }
+  } catch { }
+  try {
+    $gp = (Get-ItemProperty -LiteralPath 'HKCU:\Software\Typefly\Guide' -Name 'Path' -ErrorAction Stop).Path
+    if ($gp -like "$dest\guide\*") { Remove-ItemProperty -LiteralPath 'HKCU:\Software\Typefly\Guide' -Name 'Path' }
+  } catch { }
   Get-Process -Name 'Typefly','TypeflyGuide' -ErrorAction SilentlyContinue |
-    Where-Object { $_.Path -in @((Join-Path $dest 'Typefly.exe'), (Join-Path $dest 'TypeflyGuide.exe')) } |
+    Where-Object { $_.Path -in @((Join-Path $dest 'Typefly.exe'), (Join-Path $dest 'guide\TypeflyGuide.exe')) } |
     Stop-Process -Force -ErrorAction SilentlyContinue
   foreach ($n in @('自由输入法设置.lnk', 'Typefly-settings.lnk', '自由输入法 Typefly 设置.lnk', '自由輸入法 Typefly 設定.lnk', 'Typefly Keyboard Settings.lnk')) {
     Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) $n) -Force -ErrorAction SilentlyContinue
@@ -93,10 +104,10 @@ try {
     }
   }
   Write-SetupStatus '自由输入法 Typefly已经卸载。' -ForegroundColor Green
-  if ($left) { Write-SetupStatus '有几个文件还被开着的程序占用，重启电脑后可以手动删掉 C:\Program Files\Typefly。' }
+  if ($left) { Write-SetupStatus "有几个文件还被开着的程序占用，重启电脑后可以手动删掉 $dest。" }
   Write-SetupStatus "记住的常用词、AI 设置（Key 已加密）和用量记录在 $env:APPDATA\Typefly，不要了可以直接删掉这个文件夹。"
   Write-SetupStatus "其他设置在注册表 HKEY_CURRENT_USER\Software\Typefly。"
-  Write-SetupStatus "下载过的语音模型（约 490 MB）在 $env:LOCALAPPDATA\Typefly\models，不要了可以删掉。"
+  Write-SetupStatus "下载过的语音模型（约 490 MB）在 $dest\models（以前的版本在 $env:LOCALAPPDATA\Typefly\models），已经一起删了；旧位置的不要了可以删掉。"
 } catch {
   Write-SetupStatus "卸载没成功：$($_.Exception.Message)" -ForegroundColor Red
   $exitCode = 1

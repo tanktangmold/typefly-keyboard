@@ -89,3 +89,45 @@ kuailaifanyiwoba
 nichileduoshaoyu
 fangan
 xian
+# 选过「我想你」：只打 wo / woxiang 时它排在第一个后面，打全了才第一（12-18）
+woxiangni
+>0
+wo
+woxiang
+woxiangni
+wxn
+# 猜整个词：打了两个以上完整音节，接着的常用词放在第 3、4 个（12-18）
+youxia
+zhongguo
+huiyi
+kehu
+tianqi
+woxiang
+wo
+mingt
+# 猜下一个词：刚上屏一个词，接着打下一个词的开头（12-18）
+@ 键盘
+shu
+@ 键盘
+s
+@ 明天
+you
+@ 打开
+chuang
+@ 今天
+tian
+@ 不好
+yi
+@ 客户
+z
+@ 我们
+yi
+@ 右下
+j
+# 自己常接着打的词排最前
+@ 发票
++ 开具,寄送
+k
+@ 发票
++ 开具,寄送
+ji

@@ -75,6 +75,21 @@ enum BubbleSelfTest {
         check(SelectionShortcut.sameLanguage("zh", "zh") && SelectionShortcut.sameLanguage("zh-Hant", "zh")
               && !SelectionShortcut.sameLanguage("en", "zh"), "选中的已经是目标语言：认得出（中文简繁算一种）")
         check(String(localized: "已经是\(Prefs.label("zh"))").contains(Prefs.label("zh")), "提示文字：\(String(localized: "已经是\(Prefs.label("zh"))"))")
+        // 6b. 混着写的（用户 12-28）：中文里夹几个日文词、英文词还是中文，按 ⌃日文 / ⌃英文 要照常翻译
+        let mixed: [(String, String)] = [
+            ("明天给您发2件ターコイズ，颜色请确认一下", "zh"),
+            ("这款的カラーバリエーション有三种，我们都有现货", "zh"),
+            ("这个PO的lead time能不能push一下", "zh"),
+            ("我觉得这个design还可以，但是price太高了", "zh"),
+            ("明日ターコイズを2つ送ります", "ja"),
+            ("明日のmeetingは中止です", "ja"),
+            ("了解しました。よろしくお願いします", "ja"),
+            ("Please check the contract", "en"),
+        ]
+        for (text, want) in mixed {
+            let got = AppleTranslation.detect(text) ?? "nil"
+            check(Shortcuts.family(got) == want, "「\(text)」认成 \(got)（应是 \(want)）")
+        }
 
         // 7. 换语言的小提示用另一个框，不顶掉译文
         b.show(title: "译成中文", text: "译文", near: anchor, seconds: 8, copy: "译文", tag: tag)

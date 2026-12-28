@@ -8,6 +8,7 @@ e.bigramURL = URL(fileURLWithPath: args[2])
 e.loadSync(); e.isLoaded = true; e.restoreLearnedPhrases()
 var last: PinyinEngine.Suggestion?
 var previous: String? = nil
+var followers: [String] = []
 for line in try! String(contentsOfFile: args[3], encoding: .utf8).split(separator: "\n") {
     if line.hasPrefix("#") { continue }
     if line.hasPrefix(">") {
@@ -16,8 +17,10 @@ for line in try! String(contentsOfFile: args[3], encoding: .utf8).split(separato
         continue
     }
     if line.hasPrefix("@") { previous = String(line.dropFirst(2)); continue }
-    let s = e.suggest(String(line), after: previous)
+    if line.hasPrefix("+") { followers = line.dropFirst(2).split(separator: ",").map(String.init); continue }   // 自己常接着打的词
+    let s = e.suggest(String(line), after: previous, followers: followers)
     previous = nil
+    followers = []
     last = s
     print("== \(line) | \(s.display)")
     for c in s.candidates.prefix(12) {

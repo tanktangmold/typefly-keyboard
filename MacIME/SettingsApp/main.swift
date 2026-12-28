@@ -8,7 +8,7 @@ import Carbon
 // - 还没加：显示 3 步添加说明，带一个按钮直接打开「系统设置 › 键盘」
 // 发给别人的安装包（用户 12-16：「封装成安装包，避免被强行修改」）：这个 App 里带着签好名的输入法
 // （Contents/Library/InputMethods/Typefly.app），整个 App 用 Developer ID 签名、苹果公证过，改动任何文件系统都不让打开。
-// 点开时：输入法没装、或者装的不是这一版 → 装到 ~/Library/Input Methods；App 不在「应用程序」里 → 把自己放进 ~/Applications。
+// 点开时：输入法没装、或者装的不是这一版 → 装到 ~/Library/Input Methods；小飞（1.0.103 起一起带着）也一样换成这一版；App 不在「应用程序」里 → 把自己放进 ~/Applications。
 
 let imeID = "com.tank.inputmethod.Typefly"
 let imeURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Input Methods/Typefly.app")
@@ -97,6 +97,29 @@ func installBundledIME() throws -> String? {
     return new
 }
 
+/// 1.0.103 起安装包里也带着小飞（Typefly Desk，Contents/Library/Desk/Typefly Desk.app）：和输入法一起装。
+/// 装过（单独版或上一次一起装的）就装在原来的位置（权限跟着签名走，位置换了也认），没装过放 ~/Applications。装好后在后台打开（等双击 Control）
+let bundledDesk = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/Desk/Typefly Desk.app")
+let deskID = "com.tank.Typefly.Guide"
+
+func installBundledDesk() {
+    guard FileManager.default.fileExists(atPath: bundledDesk.path), let new = version(bundledDesk) else { return }
+    let existing = NSWorkspace.shared.urlForApplication(withBundleIdentifier: deskID).flatMap { u -> URL? in
+        let p = u.resolvingSymlinksInPath().path
+        return p.hasPrefix("/Applications/") || p.hasPrefix(userApps.path + "/") ? u : nil
+    }
+    let dest = existing ?? userApps.appendingPathComponent("Typefly Desk.app")
+    if upToDate(dest, new) { return }
+    for app in NSRunningApplication.runningApplications(withBundleIdentifier: deskID) { app.terminate() }
+    Thread.sleep(forTimeInterval: 0.8)
+    for app in NSRunningApplication.runningApplications(withBundleIdentifier: deskID) { app.forceTerminate() }
+    do { try replace(dest, with: bundledDesk) } catch { return }
+    let config = NSWorkspace.OpenConfiguration()
+    config.activates = false
+    config.arguments = ["--background"]
+    NSWorkspace.shared.openApplication(at: dest, configuration: config) { _, _ in }
+}
+
 /// 不在「应用程序」里跑（在安装盘、下载文件夹里）：把自己放进 ~/Applications，启动台、Spotlight 找得到
 func installSelfIfNeeded() {
     let path = Bundle.main.bundleURL.resolvingSymlinksInPath().path
@@ -112,6 +135,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if FileManager.default.fileExists(atPath: bundledIME.path) {
+            installBundledDesk()
             do {
                 if let v = try installBundledIME() {
                     installSelfIfNeeded()

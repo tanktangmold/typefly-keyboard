@@ -140,6 +140,9 @@ enum InputMode: String, CaseIterable {
 struct MainMemory {
     func flush() { MainActor.assumeIsolated { WordMemory.shared.flush() } }
     func learnNext(after prev: String?, _ word: String) { MainActor.assumeIsolated { WordMemory.shared.learnNext(after: prev, word) } }
+    func followers(of prev: String?, limit: Int = 20) -> [String] {
+        MainActor.assumeIsolated { WordMemory.shared.followers(of: prev, limit: limit) }
+    }
     func learnJapanese(reading: String, word: String) {
         MainActor.assumeIsolated { WordMemory.shared.learnJapanese(reading: reading, word: word) }
     }

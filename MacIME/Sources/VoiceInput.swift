@@ -23,6 +23,7 @@ final class VoiceInput {
     private var latest = ""
     private var finished: ((String) -> Void)?
     private var startedAt = Date()
+    private var language = "zh"
 
     /// 边说边出的字、音量（0…1）
     var onPartial: ((String) -> Void)?
@@ -66,7 +67,11 @@ final class VoiceInput {
         request.requiresOnDeviceRecognition = true          // 声音不出这台 Mac
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
-        if Prefs.voiceVocabulary { request.contextualStrings = VoiceVocabulary.words(language: language) }   // 偏向用户常用的词
+        // 偏向「我的词和术语」（用户亲手加的，一直放）和常用的词（评估开关）
+        let terms = MyTerms.all.map(\.term)
+        request.contextualStrings = Array((terms + (Prefs.voiceVocabulary ? VoiceVocabulary.words(language: language) : [])).prefix(100))
+        self.language = language
+        VoiceWords.preload()
         let engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
@@ -114,8 +119,9 @@ final class VoiceInput {
     private func complete() {
         guard let done = finished else { return }
         finished = nil
-        let text = latest.trimmingCharacters(in: .whitespacesAndNewlines)
-        DebugLog.write("按住说话：\(String(format: "%.1f", Date().timeIntervalSince(startedAt))) 秒，\(text.count) 个字")
+        // 1.0.100：按「我的词和术语」+ 学过的词改同音错字、英文大小写（VoiceWords）
+        let (text, fixes) = VoiceWords.fix(latest.trimmingCharacters(in: .whitespacesAndNewlines), language: language)
+        DebugLog.write("按住说话：\(String(format: "%.1f", Date().timeIntervalSince(startedAt))) 秒，\(text.count) 个字，按我的词改 \(fixes) 处")
         task?.cancel()
         reset()
         done(text)

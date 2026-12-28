@@ -27,6 +27,8 @@ internal static class Program
         if (args.Length == 2 && args[0] == "--upgrade-test") { DevTests.Upgrade(args[1]); return; }
         // 0.9.0：本机识别测速（录好的 wav，不用麦克风）：--asr-test 模型 结果文件 zh=a.wav ja=b.wav …
         if (args.Length >= 4 && args[0] == "--asr-test") { Asr.Test(args[1], args[2], args[3..]); return; }
+        if (args.Length == 2 && args[0] == "--terms-test") { MyTerms.Test(args[1]); return; }
+        if (args.Length == 2 && args[0] == "--voice-reply-probe") { MyTerms.Probe(args[1]); return; }
         if (args.Length == 5 && args[0] == "--voice-words-test") { VoiceWords.Test(args[1], args[2], args[3], args[4]); return; }
         if (args.Length == 2 && args[0] == "--voice-keys-test") { Voice.KeysTest(args[1]); return; }
         if (args.Length == 2 && args[0] == "--render-voice") { ApplicationConfiguration.Initialize(); VoiceBar.Snapshot(args[1]); return; }
@@ -68,6 +70,7 @@ internal static class Program
         Screenshot.Register();   // 0.9.3 截图键（默认 Ctrl+Shift+A）
         SelectionKeys.Start();
         PipeServer.Start();
+        Extensions.StartGuideInBackground();   // 0.9.21：小飞和输入法一起装，跟着后台程序一起在后台打开
         Log.Write(waitAt >= 0 ? $"后台程序启动 {Tray.Version}（一键修复后重启）" : $"后台程序启动 {Tray.Version}");
         Health.Start();
         if (settings) host.BeginInvoke(() => SettingsPanel.ShowAt(null));

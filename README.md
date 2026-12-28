@@ -4,7 +4,8 @@
 
 [English](#english) · [日本語](#日本語)
 
-> 想让 AI 替你在电脑上点按、办事？那是另一个工具 **[Typefly Desk（小飞）](https://github.com/tanktangmold/typefly-desk)**，和这个输入法是两个东西。
+> **小飞已经合并进输入法**：从 Mac 1.0.103、Windows 0.9.21 起，装输入法就同时装上 **小飞（[Typefly Desk](https://github.com/tanktangmold/typefly-desk)）**——没选中字时双击 Control（Windows 是 Ctrl），用母语说要做什么，小飞在屏幕上指给你看、或者直接帮你点按办事；小飞直接用输入法里接好的 AI，不用再接一次。小飞也继续有单独的版本和仓库（[typefly-desk](https://github.com/tanktangmold/typefly-desk)），只想要小飞的可以单独装。
+> Windows 0.9.21 起安装时可以选装在哪个盘（有 D: 等别的硬盘时默认 `D:\Typefly`），小飞的语音识别和语音模型也放在那里，不占 C 盘。新版安装包测试完成后会放进 Releases；下面的下载链接在那之前还是上一版。
 
 ## 下载
 
@@ -28,6 +29,7 @@
 - **润色**：把打好的一句改通顺、改礼貌。
 - **按住说话**：在本机识别，说完自动去掉「嗯、呃」和重复。
 - **截图**：框选后可以提取文字、翻译。
+- **小飞**（1.0.103 / 0.9.21 起一起装）：双击 Control 或喊「呼叫小飞」，说要做什么，它在屏幕上指给你看、或者直接帮你做；也能让 Claude、ChatGPT 等桌面 AI 通过 MCP 用小飞操作电脑。
 
 翻译和润色用你自己选的 AI 服务（Claude、ChatGPT、DeepSeek 等）。Mac 还可以用 Mac 自带的翻译，不用 Key。
 
@@ -72,6 +74,11 @@ Mac 版用 Developer ID 签名并经苹果公证。Windows 版暂时没有代码
 - 语音在本机识别。
 - 截图只在你按快捷键时拍，不存、不上传。
 
+## 自己编译时的小飞
+
+小飞的源码在 [typefly-desk](https://github.com/tanktangmold/typefly-desk) 仓库，这里不放副本。编译时把它放在旁边，用环境变量指过去：
+Mac `DESK_SRC=<typefly-desk>/mac MacIME/build.sh`；Windows `DESK=<typefly-desk> TYPEFLY_SPEECH=<SenseVoice 模型文件夹> WindowsIME/build.sh`（SenseVoiceSmall.int8.onnx 和 tokens.txt，来自 k2-fsa/sherpa-onnx 的 sense-voice-zh-en-ja-ko-yue-int8-2024-07-17）。
+
 ## 源码与许可
 
 这个仓库公开的是**电脑版**（Mac、Windows）的源码。iPhone 版不在这里，也不公开。
@@ -105,7 +112,7 @@ Mac 版用 Developer ID 签名并经苹果公证。Windows 版暂时没有代码
 
 ## English
 
-> Looking for the assistant that clicks through apps for you? That is a separate tool: **[Typefly Desk](https://github.com/tanktangmold/typefly-desk)**.
+> **Xiaofei is now built in.** From Mac 1.0.103 and Windows 0.9.21, installing the keyboard also installs **Xiaofei ([Typefly Desk](https://github.com/tanktangmold/typefly-desk))**: with nothing selected, press Control (Ctrl on Windows) twice, say what you want in your own language, and Xiaofei points to it on screen or does it for you, using the AI service you already set up in the keyboard. Typefly Desk also stays available on its own in its own repository. On Windows, 0.9.21 lets you choose the install drive (default `D:\Typefly` when another drive exists). The new installers go to Releases once testing is done; the links below are the previous release until then.
 
 **Typefly AI Keyboard for Mac & Windows is a keyboard with built-in AI translation: type in your own language, press one key, and it is translated before it is sent.** The desktop version is a free trial for now.
 
@@ -126,6 +133,8 @@ Mac 版用 Developer ID 签名并经苹果公证。Windows 版暂时没有代码
 ## 日本語
 
 **Typefly は AI 翻訳つきの入力方式です。母国語で入力し、キーを一つ押すと外国語に翻訳して入力されます。** デスクトップ版は現在無料でお試しいただけます。
+
+> **小飛（[Typefly Desk](https://github.com/tanktangmold/typefly-desk)）を同梱しました。** Mac 1.0.103・Windows 0.9.21 から、キーボードを入れると小飛も入ります。何も選んでいないときに Control（Windows は Ctrl）を2回押し、やりたいことを話すと、画面で指し示すか代わりに操作します。AI はキーボードで設定したものをそのまま使います。Typefly Desk 単体版もこれまでどおりあります。Windows 0.9.21 はインストール先のドライブを選べます（別のドライブがあれば既定は `D:\Typefly`）。新しいインストーラーはテスト後に Releases に置きます。それまで下のリンクは前の版です。
 
 - **Mac**: [Typefly-Mac-1.0.94.dmg](https://github.com/tanktangmold/typefly-keyboard/releases/latest/download/Typefly-Mac-1.0.94.dmg)。Apple シリコン、macOS 26.4 以降が必要です。Developer ID で署名し、Apple の公証を受けています。
 - **Windows**: [Typefly-Windows-0.9.12-Setup.exe](https://github.com/tanktangmold/typefly-keyboard/releases/latest/download/Typefly-Windows-0.9.12-Setup.exe)。64 ビット版 Windows 10/11 が必要です。まだコード署名がないため、SmartScreen の警告では「詳細情報 › 実行」を選んでください。

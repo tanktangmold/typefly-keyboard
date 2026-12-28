@@ -2742,146 +2742,6 @@
         }
       }
     },
-    "打拼音，空格或数字选词，单按 Shift 轮流换设置里打开的输入语言。\n看外文：在网页、聊天、PDF 里选中外文，按中文那一行的键（比如 ⌃1），旁边弹出中文意思（也可以连按两下 ⌘C）。\n要发外文：打完一句按那种语言旁边的键（设置里每种语言后面写着，比如 ⌃2 日文），马上译好上屏；选中一段字连按两下 Control，译成键号最小的另一种语言。\n回复客人：先选中客人的话，再用中文打要点，按要回的那种语言的键（比如 ⌃2），会照客人的上下文写成商务敬语回复上屏。\n说话：按住右 ⌥ 说，光标旁有波浪在跳；松开后自动去掉「嗯、呃」、停顿和重复，整理好上屏，接着按 ⌃数字 就译成那种语言。用 Mac 听写（连按两下 Fn）说完，也能按 ⌃数字 译、按 ⌃` 整理。\n选字就翻译：在输入框里选中一段中文，旁边会出「译」按钮，点一下就换成外文。\n润色：打完一句按 ⌃`，按设置里选的说话风格（通顺、礼貌、高情商…）改好，回车上屏。\n快捷键能在设置里改；想要「译」「润」按钮，在设置 › 候选条里打开。\n表情包：打一句心情按 ` 键，按数字拷贝，再 ⌘V 发出去。\n截图：按 ⌃⌥A 拖一块，能画框、箭头、马赛克、写字，提取文字、翻译，钉在屏幕上、保存；回车拷贝，Esc 取消。\nAI 服务（Claude、ChatGPT 订阅等）：菜单栏输入法图标 › 设置。\n找不到某个设置在哪：装上扩展「屏幕向导」，双击 Control 问一句。\n手机上也能用：App Store 搜「自由输入法」，或者点菜单里的「iPhone 版」。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type pinyin; Space or a number picks a word; tap Shift to cycle through the input languages turned on in Settings.\nRead foreign text: select it in a web page, chat or PDF and press the key next to your language in Settings (e.g. ⌃1); the meaning pops up next to it (or press ⌘C twice).\nSend in a foreign language: after a sentence, press the key shown next to that language in Settings (e.g. ⌃2 Japanese); the translation is inserted right away. Select text and press Control twice to translate it into the other language with the lowest key number.\nReply to a customer: select their message, type your points, then press the key of the language to reply in (e.g. ⌃2); you get a polite business reply that follows their message, inserted right away.\nSpeak: hold the right ⌥ key and talk; a waveform moves next to the cursor. Let go and fillers, pauses and repeats are cleaned up before the text goes in; then press ⌃number to translate it. After Mac dictation (press Fn twice) you can also press ⌃number to translate or ⌃` to clean up.\nTranslate a selection: select your text in the input box and click the “Tr” button next to it to replace it with the translation.\nPolish: after a sentence press ⌃` to rewrite it in the speaking style chosen in Settings (smooth, polite, tactful…), then Return.\nChange the shortcuts in Settings; turn on the “Tr” and “Po” buttons in Settings › Candidate Bar.\nStickers: type a mood and press `, press a number to copy, then ⌘V to send.\nScreenshot: press ⌃⌥A and drag an area to draw boxes, arrows, mosaic and text, extract or translate text, pin it to the screen or save it; Return copies, Esc cancels.\nAI service (Claude, ChatGPT plan…): menu bar input icon › Settings.\nCan't find a setting: install the Screen Guide extension and press Control twice to ask.\nOn your phone: search “Typefly” in the App Store, or choose “Typefly for iPhone” in the menu."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ピンインを入力し、スペースか数字で選択。Shift だけ押すと、設定でオンにした入力言語を順番に切り替え。\n外国語を読む：ページ・チャット・PDF で外国語を選び、設定で自分の言語の横にあるキー（例：⌃1）を押すと横に意味を表示（⌘C を2回でも）。\n外国語で送る：文を打ったら、設定でその言語の横に表示されているキー（例：⌃2 日本語）を押すと、すぐ訳して確定します。文字を選んで Control を2回押すと、キー番号がいちばん小さいほかの言語に訳します。\nお客様に返信：お客様の文を選んでから要点を入力し、返信する言語のキー（例：⌃2）を押すと、文脈に沿った丁寧なビジネス返信を作成してすぐ確定します。\n話す：右 ⌥ を押したまま話すと、カーソルの横で波形が動きます。離すと「えー、あの」や言い直しを整えて確定。続けて ⌃数字 でその言語に訳せます。Mac の音声入力（Fn を2回）で話した後も ⌃数字 で訳し、⌃` で整えられます。\n選んで翻訳：入力欄で自分の文を選ぶと横に「訳」ボタン。クリックすると訳文に置き換えます。\n推敲：文を打ったら ⌃`。設定で選んだ話し方（自然・丁寧・気配り…）に直し、Enter で確定。\nショートカットは設定で変更できます。「訳」「整」ボタンは設定 › 候補バーでオン。\nスタンプ：気持ちを入力して `、数字でコピー、⌘V で送信。\nスクリーンショット：⌃⌥A を押して範囲をドラッグ。四角・矢印・モザイク・文字の書き込み、文字の抽出・翻訳、画面へのピン留め、保存ができます。Return でコピー、Esc でキャンセル。\nAI サービス（Claude、ChatGPT プランなど）：メニューバーの入力アイコン › 設定。\n設定が見つからない：拡張「画面ガイド」を入れて Control を2回押して質問。\nスマホでも：App Store で「Typefly」を検索するか、メニューの「iPhone 版」から。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打拼音，空格或数字选词，单按 Shift 轮流换设置里打开的输入语言。\n看外文：在网页、聊天、PDF 里选中外文，按中文那一行的键（比如 ⌃1），旁边弹出中文意思（也可以连按两下 ⌘C）。\n要发外文：打完一句按那种语言旁边的键（设置里每种语言后面写着，比如 ⌃2 日文），马上译好上屏；选中一段字连按两下 Control，译成键号最小的另一种语言。\n回复客人：先选中客人的话，再用中文打要点，按要回的那种语言的键（比如 ⌃2），会照客人的上下文写成商务敬语回复上屏。\n说话：按住右 ⌥ 说，光标旁有波浪在跳；松开后自动去掉「嗯、呃」、停顿和重复，整理好上屏，接着按 ⌃数字 就译成那种语言。用 Mac 听写（连按两下 Fn）说完，也能按 ⌃数字 译、按 ⌃` 整理。\n选字就翻译：在输入框里选中一段中文，旁边会出「译」按钮，点一下就换成外文。\n润色：打完一句按 ⌃`，按设置里选的说话风格（通顺、礼貌、高情商…）改好，回车上屏。\n快捷键能在设置里改；想要「译」「润」按钮，在设置 › 候选条里打开。\n表情包：打一句心情按 ` 键，按数字拷贝，再 ⌘V 发出去。\n截图：按 ⌃⌥A 拖一块，能画框、箭头、马赛克、写字，提取文字、翻译，钉在屏幕上、保存；回车拷贝，Esc 取消。\nAI 服务（Claude、ChatGPT 订阅等）：菜单栏输入法图标 › 设置。\n找不到某个设置在哪：装上扩展「屏幕向导」，双击 Control 问一句。\n手机上也能用：App Store 搜「自由输入法」，或者点菜单里的「iPhone 版」。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打拼音，空格或數字選詞，單按 Shift 輪流換設定裡打開的輸入語言。\n看外文：在網頁、聊天、PDF 裡選取外文，按中文那一行的鍵（比如 ⌃1），旁邊彈出中文意思（也可以連按兩下 ⌘C）。\n要發外文：打完一句按那種語言旁邊的鍵（設定裡每種語言後面寫著，比如 ⌃2 日文），馬上譯好上屏；選取一段字連按兩下 Control，譯成鍵號最小的另一種語言。\n回覆客人：先選中客人的話，再用中文打要點，按要回的那種語言的鍵（比如 ⌃2），會照客人的上下文寫成商務敬語回覆上屏。\n說話：按住右 ⌥ 說，游標旁有波浪在跳；放開後自動去掉「嗯、呃」、停頓和重複，整理好上屏，接著按 ⌃數字 就譯成那種語言。用 Mac 聽寫（連按兩下 Fn）說完，也能按 ⌃數字 譯、按 ⌃` 整理。\n選字就翻譯：在輸入框裡選中一段中文，旁邊會出「譯」按鈕，點一下就換成外文。\n潤色：打完一句按 ⌃`，按設定裡選的說話風格（通順、禮貌、高情商…）改好，回車上屏。\n快捷鍵能在設定裡改；想要「譯」「潤」按鈕，在設定 › 候選條裡打開。\n表情包：打一句心情按 ` 鍵，按數字拷貝，再 ⌘V 發出去。\n截圖：按 ⌃⌥A 拖一塊，能畫框、箭頭、馬賽克、寫字，擷取文字、翻譯，釘在螢幕上、儲存；Return 拷貝，Esc 取消。\nAI 服務（Claude、ChatGPT 訂閱等）：選單列輸入法圖示 › 設定。\n找不到某個設定在哪：裝上擴充「螢幕嚮導」，雙擊 Control 問一句。\n手機上也能用：App Store 搜「自由輸入法」，或者點選單裡的「iPhone 版」。"
-          }
-        }
-      }
-    },
-    "扩展 · 屏幕向导": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extension · Screen Guide"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拡張機能 · 画面ガイド"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "扩展 · 屏幕向导"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "擴充功能 · 螢幕嚮導"
-          }
-        }
-      }
-    },
-    "找不到在哪？问屏幕…（双击 Control）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can't Find Something? Ask the Screen… (Press Control Twice)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所がわからない？画面に聞く…（Control を2回）"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到在哪？问屏幕…（双击 Control）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到在哪？問螢幕…（雙擊 Control）"
-          }
-        }
-      }
-    },
-    "找不到在哪？问屏幕…（扩展，没装）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can't Find Something? Ask the Screen… (extension not installed)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所がわからない？画面に聞く…（拡張機能、未インストール）"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到在哪？问屏幕…（扩展，没装）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到在哪？問螢幕…（擴充功能，沒裝）"
-          }
-        }
-      }
-    },
-    "找不到某个设置在哪时：双击 Control，用中文问一句（比如「怎么关掉通知预览」），屏幕上就圈出要点的地方，一步步带你找到。\n这是 Typefly 的扩展，要单独安装：把「Typefly 屏幕向导」放进「应用程序」文件夹，输入法会自动加载它。\n录屏权限只给扩展，输入法本身看不到屏幕。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can't find a setting? Press Control twice and ask in your own words (for example \"how do I turn off notification previews\"). The place to click is circled on screen, step by step.\nThis is a Typefly extension that you install separately: put \"Typefly Guide\" in the Applications folder and the input method loads it automatically.\nOnly the extension gets screen recording permission; the input method itself can't see your screen."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定の場所がわからないときは Control を2回押して、ふだんの言葉で質問します（例：「通知のプレビューを消すには」）。クリックする場所が画面上で囲まれ、一歩ずつ案内します。\nこれは Typefly の拡張機能で、別にインストールします。「Typefly Guide」を「アプリケーション」フォルダに入れると、入力メソッドが自動で読み込みます。\n画面収録の許可は拡張機能だけに与えます。入力メソッド自体は画面を見られません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到某个设置在哪时：双击 Control，用中文问一句（比如「怎么关掉通知预览」），屏幕上就圈出要点的地方，一步步带你找到。\n这是 Typefly 的扩展，要单独安装：把「Typefly 屏幕向导」放进「应用程序」文件夹，输入法会自动加载它。\n录屏权限只给扩展，输入法本身看不到屏幕。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "找不到某個設定在哪時：雙擊 Control，用中文問一句（比如「怎麼關掉通知預覽」），螢幕上就圈出要點的地方，一步步帶你找到。\n這是 Typefly 的擴充功能，要單獨安裝：把「Typefly 螢幕嚮導」放進「應用程式」檔案夾，輸入法會自動載入它。\n錄螢幕權限只給擴充功能，輸入法本身看不到螢幕。"
-          }
-        }
-      }
-    },
     "把 AI 写好的外文再翻回母语给你看（不上屏），发之前一眼看出它说了什么、语气对不对。每次多用一次 AI": {
       "localizations": {
         "en": {
@@ -7164,6 +7024,230 @@
           "stringUnit": {
             "state": "translated",
             "value": "說明"
+          }
+        }
+      }
+    },
+    "意见反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ご意見・ご要望"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意见反馈"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意見回饋"
+          }
+        }
+      }
+    },
+    "意见反馈…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Feedback…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ご意見・ご要望…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意见反馈…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意見回饋…"
+          }
+        }
+      }
+    },
+    "有想法、觉得哪里不好用，直接告诉我们。我们会加进更新清单，Typefly 会一直更新。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideas, or something that doesn't work well? Tell us. We add it to our update list, and Typefly keeps getting updates."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイデアや使いにくいところがあれば教えてください。アップデート予定に加えます。Typefly はこれからも更新を続けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有想法、觉得哪里不好用，直接告诉我们。我们会加进更新清单，Typefly 会一直更新。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有想法、覺得哪裡不好用，直接告訴我們。我們會加進更新清單，Typefly 會一直更新。"
+          }
+        }
+      }
+    },
+    "写邮件给我们": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email Us"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メールで送る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写邮件给我们"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫郵件給我們"
+          }
+        }
+      }
+    },
+    "打拼音，空格或数字选词，单按 Shift 轮流换设置里打开的输入语言。\n看外文：在网页、聊天、PDF 里选中外文，按中文那一行的键（比如 ⌃1），旁边弹出中文意思（也可以连按两下 ⌘C）。\n要发外文：打完一句按那种语言旁边的键（设置里每种语言后面写着，比如 ⌃2 日文），马上译好上屏；选中一段字连按两下 Control，译成键号最小的另一种语言。\n回复客人：先选中客人的话，再用中文打要点，按要回的那种语言的键（比如 ⌃2），会照客人的上下文写成商务敬语回复上屏。\n说话：按住右 ⌥ 说，光标旁有波浪在跳；松开后自动去掉「嗯、呃」、停顿和重复，整理好上屏，接着按 ⌃数字 就译成那种语言。用 Mac 听写（连按两下 Fn）说完，也能按 ⌃数字 译、按 ⌃` 整理。\n选字就翻译：在输入框里选中一段中文，旁边会出「译」按钮，点一下就换成外文。\n润色：打完一句按 ⌃`，按设置里选的说话风格（通顺、礼貌、高情商…）改好，回车上屏。\n快捷键能在设置里改；想要「译」「润」按钮，在设置 › 候选条里打开。\n表情包：打一句心情按 ` 键，按数字拷贝，再 ⌘V 发出去。\n截图：按 ⌃⌥A 拖一块，能画框、箭头、马赛克、写字，提取文字、翻译，钉在屏幕上、保存；回车拷贝，Esc 取消。\nAI 服务（Claude、ChatGPT 订阅等）：菜单栏输入法图标 › 设置。\n小飞：没选中字时双击 Control（或在小飞设置里打开「呼叫小飞」后喊它），说要做什么，它在屏幕上指给你看、或者直接帮你做。\n手机上也能用：App Store 搜「自由输入法」，或者点菜单里的「iPhone 版」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type pinyin; Space or a number picks a word; tap Shift to cycle through the input languages turned on in Settings.\nRead foreign text: select it in a web page, chat or PDF and press the key next to your language in Settings (e.g. ⌃1); the meaning pops up next to it (or press ⌘C twice).\nSend in a foreign language: after a sentence, press the key shown next to that language in Settings (e.g. ⌃2 Japanese); the translation is inserted right away. Select text and press Control twice to translate it into the other language with the lowest key number.\nReply to a customer: select their message, type your points, then press the key of the language to reply in (e.g. ⌃2); you get a polite business reply that follows their message, inserted right away.\nSpeak: hold the right ⌥ key and talk; a waveform moves next to the cursor. Let go and fillers, pauses and repeats are cleaned up before the text goes in; then press ⌃number to translate it. After Mac dictation (press Fn twice) you can also press ⌃number to translate or ⌃` to clean up.\nTranslate a selection: select your text in the input box and click the “Tr” button next to it to replace it with the translation.\nPolish: after a sentence press ⌃` to rewrite it in the speaking style chosen in Settings (smooth, polite, tactful…), then Return.\nChange the shortcuts in Settings; turn on the “Tr” and “Po” buttons in Settings › Candidate Bar.\nStickers: type a mood and press `, press a number to copy, then ⌘V to send.\nScreenshot: press ⌃⌥A and drag an area to draw boxes, arrows, mosaic and text, extract or translate text, pin it to the screen or save it; Return copies, Esc cancels.\nAI service (Claude, ChatGPT plan…): menu bar input icon › Settings.\nXiaofei: with nothing selected, press Control twice (or turn on “Hey Xiaofei” in Xiaofei's settings and call it), say what you want, and it points on screen or does it for you.\nOn your phone: search “Typefly” in the App Store, or choose “Typefly for iPhone” in the menu."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピンインを入力し、スペースか数字で選択。Shift だけ押すと、設定でオンにした入力言語を順番に切り替え。\n外国語を読む：ページ・チャット・PDF で外国語を選び、設定で自分の言語の横にあるキー（例：⌃1）を押すと横に意味を表示（⌘C を2回でも）。\n外国語で送る：文を打ったら、設定でその言語の横に表示されているキー（例：⌃2 日本語）を押すと、すぐ訳して確定します。文字を選んで Control を2回押すと、キー番号がいちばん小さいほかの言語に訳します。\nお客様に返信：お客様の文を選んでから要点を入力し、返信する言語のキー（例：⌃2）を押すと、文脈に沿った丁寧なビジネス返信を作成してすぐ確定します。\n話す：右 ⌥ を押したまま話すと、カーソルの横で波形が動きます。離すと「えー、あの」や言い直しを整えて確定。続けて ⌃数字 でその言語に訳せます。Mac の音声入力（Fn を2回）で話した後も ⌃数字 で訳し、⌃` で整えられます。\n選んで翻訳：入力欄で自分の文を選ぶと横に「訳」ボタン。クリックすると訳文に置き換えます。\n推敲：文を打ったら ⌃`。設定で選んだ話し方（自然・丁寧・気配り…）に直し、Enter で確定。\nショートカットは設定で変更できます。「訳」「整」ボタンは設定 › 候補バーでオン。\nスタンプ：気持ちを入力して `、数字でコピー、⌘V で送信。\nスクリーンショット：⌃⌥A を押して範囲をドラッグ。四角・矢印・モザイク・文字の書き込み、文字の抽出・翻訳、画面へのピン留め、保存ができます。Return でコピー、Esc でキャンセル。\nAI サービス（Claude、ChatGPT プランなど）：メニューバーの入力アイコン › 設定。\n小飛：何も選んでいないときに Control を2回押す（または小飛の設定で「呼叫小飞」をオンにして呼ぶ）と、やりたいことを話せば画面で指し示すか、代わりに操作します。\nスマホでも：App Store で「Typefly」を検索するか、メニューの「iPhone 版」から。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打拼音，空格或数字选词，单按 Shift 轮流换设置里打开的输入语言。\n看外文：在网页、聊天、PDF 里选中外文，按中文那一行的键（比如 ⌃1），旁边弹出中文意思（也可以连按两下 ⌘C）。\n要发外文：打完一句按那种语言旁边的键（设置里每种语言后面写着，比如 ⌃2 日文），马上译好上屏；选中一段字连按两下 Control，译成键号最小的另一种语言。\n回复客人：先选中客人的话，再用中文打要点，按要回的那种语言的键（比如 ⌃2），会照客人的上下文写成商务敬语回复上屏。\n说话：按住右 ⌥ 说，光标旁有波浪在跳；松开后自动去掉「嗯、呃」、停顿和重复，整理好上屏，接着按 ⌃数字 就译成那种语言。用 Mac 听写（连按两下 Fn）说完，也能按 ⌃数字 译、按 ⌃` 整理。\n选字就翻译：在输入框里选中一段中文，旁边会出「译」按钮，点一下就换成外文。\n润色：打完一句按 ⌃`，按设置里选的说话风格（通顺、礼貌、高情商…）改好，回车上屏。\n快捷键能在设置里改；想要「译」「润」按钮，在设置 › 候选条里打开。\n表情包：打一句心情按 ` 键，按数字拷贝，再 ⌘V 发出去。\n截图：按 ⌃⌥A 拖一块，能画框、箭头、马赛克、写字，提取文字、翻译，钉在屏幕上、保存；回车拷贝，Esc 取消。\nAI 服务（Claude、ChatGPT 订阅等）：菜单栏输入法图标 › 设置。\n小飞：没选中字时双击 Control（或在小飞设置里打开「呼叫小飞」后喊它），说要做什么，它在屏幕上指给你看、或者直接帮你做。\n手机上也能用：App Store 搜「自由输入法」，或者点菜单里的「iPhone 版」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打拼音，空格或數字選詞，單按 Shift 輪流換設定裡打開的輸入語言。\n看外文：在網頁、聊天、PDF 裡選取外文，按中文那一行的鍵（比如 ⌃1），旁邊彈出中文意思（也可以連按兩下 ⌘C）。\n要發外文：打完一句按那種語言旁邊的鍵（設定裡每種語言後面寫著，比如 ⌃2 日文），馬上譯好上屏；選取一段字連按兩下 Control，譯成鍵號最小的另一種語言。\n回覆客人：先選中客人的話，再用中文打要點，按要回的那種語言的鍵（比如 ⌃2），會照客人的上下文寫成商務敬語回覆上屏。\n說話：按住右 ⌥ 說，游標旁有波浪在跳；放開後自動去掉「嗯、呃」、停頓和重複，整理好上屏，接著按 ⌃數字 就譯成那種語言。用 Mac 聽寫（連按兩下 Fn）說完，也能按 ⌃數字 譯、按 ⌃` 整理。\n選字就翻譯：在輸入框裡選中一段中文，旁邊會出「譯」按鈕，點一下就換成外文。\n潤色：打完一句按 ⌃`，按設定裡選的說話風格（通順、禮貌、高情商…）改好，回車上屏。\n快捷鍵能在設定裡改；想要「譯」「潤」按鈕，在設定 › 候選條裡打開。\n表情包：打一句心情按 ` 鍵，按數字拷貝，再 ⌘V 發出去。\n截圖：按 ⌃⌥A 拖一塊，能畫框、箭頭、馬賽克、寫字，擷取文字、翻譯，釘在螢幕上、儲存；Return 拷貝，Esc 取消。\nAI 服務（Claude、ChatGPT 訂閱等）：選單列輸入法圖示 › 設定。\n小飛：沒選取文字時雙擊 Control（或在小飛設定裡打開「呼叫小飛」後喊它），說要做什麼，它在螢幕上指給你看、或者直接幫你做。\n手機上也能用：App Store 搜「自由輸入法」，或者點選單裡的「iPhone 版」。"
+          }
+        }
+      }
+    },
+    "小飞…（双击 Control）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaofei… (Press Control Twice)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飛…（Control を2回）"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飞…（双击 Control）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飛…（雙擊 Control）"
+          }
+        }
+      }
+    },
+    "小飞没装好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaofei isn't installed"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飛がインストールされていません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飞没装好"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飛沒裝好"
+          }
+        }
+      }
+    },
+    "小飞（Typefly Desk）和输入法一起装：重新打开一次「自由输入法 Typefly 设置」App 就会装上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaofei (Typefly Desk) comes with the keyboard: open the “Typefly Keyboard Settings” app once more to install it."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飛（Typefly Desk）はキーボードと一緒に入ります。「Typefly キーボード設定」アプリをもう一度開くとインストールされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飞（Typefly Desk）和输入法一起装：重新打开一次「自由输入法 Typefly 设置」App 就会装上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小飛（Typefly Desk）和輸入法一起裝：重新打開一次「自由輸入法 Typefly 設定」App 就會裝上。"
           }
         }
       }

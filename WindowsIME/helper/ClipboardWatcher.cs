@@ -94,6 +94,16 @@ internal static class ClipboardWatcher
         Log.Write($"剪贴板：{(twice ? "连按两下" : "拷贝一下")}，{what}");
     }
 
+    [StructLayout(LayoutKind.Sequential)] private struct LastInputInfo { public uint cbSize; public uint dwTime; }
+    [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInputInfo info);
+    /// 这台电脑 2 秒内有没有人按键、点鼠标（键盘鼠标共享工具发来的也算：那时人就在用这台）
+    public static bool LocalInputJustNow(int withinMs = 2000)
+    {
+        var info = new LastInputInfo { cbSize = (uint)Marshal.SizeOf<LastInputInfo>() };
+        if (!GetLastInputInfo(ref info)) return true;
+        return unchecked((uint)Environment.TickCount - info.dwTime) < withinMs;
+    }
+
     private static long suppressUntil;
     /// 划词时模拟的 Ctrl+C、放回原来的剪贴板：这段时间里的变化不算拷贝
     public static void SuppressFor(int ms) => suppressUntil = Math.Max(suppressUntil, Environment.TickCount64 + ms);
@@ -134,6 +144,9 @@ internal static class ClipboardWatcher
             ImePrefs.PartnerLanguage = lang;
             partnerText = text;
             partnerAt = DateTime.Now;
+            // 0.9.20（用户 12-29）：剪贴板从 Mac 等别的设备同步过来时这台也看到「连拷两下」，两台各翻一次、多花一份 token。
+            // 只有这台刚有人按过键、点过鼠标才翻；同步来的只记下对方的话（上面已经记了）
+            if (twice && ImePrefs.ClipboardMeaning && !LocalInputJustNow()) { Trace(twice, "这台 2 秒内没人按键，是别的设备同步来的拷贝，不翻译"); return; }
             if (twice && ImePrefs.ClipboardMeaning) await ShowMeaningAsync(text, lang, ImePrefs.MeaningLanguage, Cursor.Position);
         }
         catch (Exception e) { Log.Write($"剪贴板出错：{e.Message}"); }

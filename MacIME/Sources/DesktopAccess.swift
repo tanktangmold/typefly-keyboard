@@ -8,4 +8,7 @@ enum Access {
     static let trialDays = 0
     static var trialStart: Date? { nil }
     static var canTranslate: Bool { true }
+    /// 手机版 1.8 起共用代码用的名字（电脑版永远免费，用不到）
+    static let freeTrialDays = 0
+    static var canStartTrial: Bool { false }
 }

@@ -87,6 +87,8 @@ const std::map<uint8_t, std::string>& neighbors() {
 
 }  // namespace
 
+static uint32_t firstCodepoint(const std::string& s);   // 定义在 guessNext 前面
+
 size_t utf8Count(std::string_view s) {
     size_t n = 0;
     for (unsigned char c : s) if ((c & 0xC0) != 0x80) n++;
@@ -201,6 +203,20 @@ bool PinyinEngine::load(const char* dict, size_t dictSize, const std::string& bi
         std::string_view w = word(entries_[k]);
         for (const char* p : particles) if (w == p) { particleEntries_.insert(int32_t(k)); break; }
         for (const char* p : linkers) if (w == p) { linkerEntries_.insert(int32_t(k)); break; }
+    }
+    // 首字 → 词条下标（两个字以上的词，猜下一个词用；同 Swift 版 byChar）
+    byChar_.clear();
+    for (size_t k = 0; k < entries_.size(); k++)
+        if (entries_[k].count() >= 2) byChar_[firstCodepoint(std::string(word(entries_[k])))].push_back(int32_t(k));
+    // 猜整个词的最低分：按词库第一行（最常用的词）的次数折算出「出现 300 次」的分数（同 Swift 版 guessMinCount）
+    {
+        float top = kNegInf;
+        for (const auto& e : entries_) top = std::max(top, e.score);
+        double f0 = 0;
+        size_t i = 0;
+        while (i < n && b[i] != '\t' && b[i] != '\n') i++;
+        if (i < n && b[i] == '\t') for (i++; i < n && b[i] >= '0' && b[i] <= '9'; i++) f0 = f0 * 10 + (b[i] - '0');
+        guessFloor_ = f0 > 0 && top > kNegInf ? top + float(std::log(300.0 / f0)) : std::numeric_limits<float>::infinity();
     }
     loaded_ = true;
     restoreLearnedPhrases();
@@ -581,7 +597,8 @@ std::string PinyinEngine::joinWords(const std::vector<int32_t>& words) const {
 
 // MARK: - 候选
 
-Suggestion PinyinEngine::suggest(const std::string& input, int limit, const std::string& previous) {
+Suggestion PinyinEngine::suggest(const std::string& input, int limit, const std::string& previous,
+                                 const std::vector<std::string>& followers) {
     Suggestion out;
     out.tokens = tokenize(input);
     if (!loaded_ || out.tokens.empty()) { out.display = display(out.tokens); return out; }
@@ -682,25 +699,56 @@ Suggestion PinyinEngine::suggest(const std::string& input, int limit, const std:
             if (first) shown = input + " \xE2\x86\x92 " + display(fix.tokens);   // →；不排第一时拼音栏照打的显示
         }
     }
-    // 5. 选过的词排最前
-    auto mine = remembered(tokens, at[0]);
-    if (!mine.empty()) {
+    // 5. 选过的词：拼音整个对上的排最前；只打了开头的更长的词排在第一个后面（第 2～4 个）
+    std::vector<Candidate> longerMine;
+    auto mine = remembered(tokens, at[0], longerMine);
+    if (!mine.empty() || !longerMine.empty()) {
         std::unordered_set<std::string> words;
         for (const auto& c : mine) words.insert(c.word);
+        for (const auto& c : longerMine) words.insert(c.word);
         result.erase(std::remove_if(result.begin(), result.end(),
                                     [&](const Candidate& c) { return words.count(c.word) && (c.consumed == n || c.consumesAll); }),
                      result.end());
         result.insert(result.begin(), mine.begin(), mine.end());
+        size_t pos = std::min(result.size(), std::max<size_t>(1, std::min<size_t>(mine.size(), 3)));
+        result.insert(result.begin() + pos, longerMine.begin(), longerMine.end());
+    }
+    // 6. 猜下一个词：刚上屏一个词，接着打的是下一个词的开头时，猜出整个下一个词（键盘 + zuo → 左边），最多 2 个
+    // 7. 猜整个词：打了两个以上完整音节，词库里接着这个词、更长的常用词（youxia → 右下角），最多 2 个。
+    //    都不占第一个，也不挤掉原来的第二个：放在它们（和选过的更长的词）后面（用户 12-18）
+    {
+        size_t pos = std::min(result.size(), (mine.empty() ? 1 : std::min<size_t>(mine.size(), 3)) + longerMine.size() + 1);
+        std::unordered_set<std::string> before;
+        for (size_t i = 0; i < pos; i++) before.insert(result[i].word);
+        auto next = guessNext(tokens, previous, followers, before);
+        if (!next.empty()) {
+            std::unordered_set<std::string> words;
+            for (const auto& c : next) words.insert(c.word);
+            std::vector<Candidate> merged(result.begin(), result.begin() + pos);
+            merged.insert(merged.end(), next.begin(), next.end());
+            for (size_t i = pos; i < result.size(); i++)
+                if (!(words.count(result[i].word) && (result[i].consumed == n || result[i].consumesAll))) merged.push_back(result[i]);
+            result = std::move(merged);
+            pos += next.size();
+        }
+        std::unordered_set<std::string> skip, top;
+        for (size_t i = 0; i < result.size() && i < 12; i++) skip.insert(result[i].word);
+        for (size_t i = 0; i < result.size() && i < 3; i++) top.insert(result[i].word);
+        auto guess = guessLonger(tokens, at[0], top, skip);
+        if (guess.size() > (next.empty() ? 2u : 1u)) guess.resize(next.empty() ? 2 : 1);
+        if (!guess.empty()) result.insert(result.begin() + std::min(result.size(), pos), guess.begin(), guess.end());
     }
     out.display = shown;
     return out;
 }
 
-/// 选过的词排第一（用户：「我已经选择过的，下次再打这个词的时候，自动排在第一个」）：
-///   - 打的拼音和这个词完全对得上（全拼、简拼都算，靠模糊音对上的不算）
-///   - 打完一个完整音节、词还没打完时，以它开头、选过的更长的词也提到前面（shui → 税务），最多 3 个
+/// 选过的词提到前面（用户：「我已经选择过的，下次再打这个词的时候，自动排在第一个」）：
+///   - 返回值：打的拼音和这个词完全对得上（全拼、简拼都算，靠模糊音对上的不算），排第一
+///   - longerOut：打完一个完整音节、词还没打完时，以它开头、选过的更长的词（shui → 税务），最多 3 个。
+///     不排第一，排在第一个后面（用户 12-18：打「我」时「我想你」不能占第一位，放第二三四位，按数字选）
 /// 多个都选过时，最近一次选的在最前，同样新的按选的次数
-std::vector<Candidate> PinyinEngine::remembered(const std::vector<Token>& tokens, const std::vector<Match>& start) const {
+std::vector<Candidate> PinyinEngine::remembered(const std::vector<Token>& tokens, const std::vector<Match>& start,
+                                                std::vector<Candidate>& longerOut) const {
     struct Found { Candidate c; double at; int times; };
     std::vector<Found> found;
     const int n = int(tokens.size());
@@ -749,11 +797,181 @@ std::vector<Candidate> PinyinEngine::remembered(const std::vector<Token>& tokens
         }
         std::sort(longer.begin(), longer.end(), newer);
         if (longer.size() > 3) longer.resize(3);
-        found.insert(found.end(), longer.begin(), longer.end());
+        for (auto& f : longer) longerOut.push_back(std::move(f.c));
     }
     std::stable_sort(found.begin(), found.end(), newer);
     std::vector<Candidate> out;
     for (auto& f : found) out.push_back(std::move(f.c));
+    return out;
+}
+
+static uint32_t firstCodepoint(const std::string& s) {
+    if (s.empty()) return 0;
+    unsigned char b = (unsigned char)s[0];
+    if (b < 0x80) return b;
+    int len = b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4;
+    uint32_t c = b & (len == 2 ? 0x1F : len == 3 ? 0x0F : 0x07);
+    for (int i = 1; i < len && i < int(s.size()); i++) c = (c << 6) | ((unsigned char)s[i] & 0x3F);
+    return c;
+}
+
+/// 全是汉字（U+3400 起）
+static bool allHan(const std::string& s) {
+    for (size_t i = 0; i < s.size();) {
+        unsigned char b = (unsigned char)s[i];
+        int len = b < 0x80 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4;
+        if (firstCodepoint(s.substr(i, len)) < 0x3400) return false;
+        i += len;
+    }
+    return !s.empty();
+}
+
+/// 猜下一个词（12-18 用户：边打边猜接下来要说的词，不用模型，用词的编码算），同 Swift 版 guessNext：
+///   1. followers：自己打完 previous 后常接着打的词（排最前）
+///   2. 词库里以 previous 开头的更长的词，取后半部分（右下 + j → 角，键盘 + shu → 输入）；要够常用
+///   3. 上下文表里常接在 previous 后面的词（明天 + you → 有空），关联要够强（PMI ≥ 3）
+/// 最多 2 个
+std::vector<Candidate> PinyinEngine::guessNext(const std::vector<Token>& tokens, const std::string& previous,
+                                               const std::vector<std::string>& followers,
+                                               const std::unordered_set<std::string>& skip) const {
+    const int n = int(tokens.size());
+    std::string p;
+    for (char ch : previous) if (ch != ' ' && ch != '\t' && ch != '\n') p += ch;
+    if (n == 0 || n >= kMaxSyllables || p.empty() || !allHan(p)) return {};
+    auto fits = [&](uint64_t key, int m) {
+        for (int j = 0; j < n; j++) if (!tokens[j].allowed.contains(sylAt(key, m + j))) return false;
+        return true;
+    };
+    struct Found { Candidate c; float rank; };
+    std::vector<Found> found;
+    auto add = [&](const std::string& w, uint64_t key, int count, float rank) {
+        if (skip.count(w) || w == p) return;
+        for (auto& f : found) if (f.c.word == w) { if (rank > f.rank) f.rank = rank; return; }
+        Candidate c;
+        c.word = w;
+        c.consumed = n;
+        c.key = key;
+        c.count = count;
+        c.consumesAll = count > n;
+        found.push_back({c, rank});
+    };
+    // 2. 词库里以 previous 开头的词
+    const int m = int(utf8Count(p));
+    auto bc = byChar_.find(firstCodepoint(p));
+    if (m <= 4 && bc != byChar_.end()) {
+        for (int32_t idx : bc->second) {
+            const Entry& e = entries_[idx];
+            int c = e.count();
+            if (c - m < n || c - m < (m >= 2 ? 1 : 2) || e.score < guessFloor_) continue;
+            std::string w(word(e));
+            if (int(utf8Count(w)) != c || w.compare(0, p.size(), p) != 0 || !fits(e.key(), m)) continue;
+            add(w.substr(p.size()), e.key() >> (kBitsPerSyl * uint64_t(m)), c - m, e.score);
+        }
+    }
+    // 1 和 3：在以打的第一个音节开头的词里找
+    std::unordered_map<std::string, int> mine;
+    for (size_t i = 0; i < followers.size(); i++) if (allHan(followers[i]) && !mine.count(followers[i])) mine[followers[i]] = int(i);
+    std::unordered_map<int32_t, float> pair;
+    int32_t a = contextID(p);
+    if (a >= 0) {
+        uint64_t lo = uint64_t(uint32_t(a)) << 32;
+        auto it = std::lower_bound(bigramKeys_.begin(), bigramKeys_.end(), lo);
+        for (; it != bigramKeys_.end() && (*it >> 32) == (lo >> 32); ++it) {
+            float v = bigramValues_[it - bigramKeys_.begin()];
+            if (v >= 3.0f) pair[int32_t(uint32_t(*it & 0xFFFFFFFFu))] = v;
+        }
+    }
+    if (!mine.empty() || !pair.empty()) {
+        const float slack = std::log(3.0f);
+        for (size_t id = 0; id < byFirst_.size(); id++) {
+            if (!tokens[0].allowed.contains(uint16_t(id))) continue;
+            for (int32_t idx : byFirst_[id]) {
+                const Entry& e = entries_[idx];
+                int c = e.count();
+                if (c < n || c < 2 || !(e.score > kNegInf) || !fits(e.key(), 0)) continue;
+                std::string w(word(e));
+                auto f = mine.find(w);
+                if (f != mine.end() && int(utf8Count(w)) == c) {
+                    add(w, e.key(), c, 1000.0f - float(f->second));                    // 自己的习惯排最前
+                } else if (size_t(idx) < entryWordID_.size() && entryWordID_[idx] >= 0) {
+                    auto pv = pair.find(entryWordID_[idx]);
+                    if (pv != pair.end() && e.score >= guessFloor_ - slack && int(utf8Count(w)) == c) add(w, e.key(), c, e.score + pv->second);
+                }
+            }
+        }
+    }
+    std::sort(found.begin(), found.end(), [](const Found& x, const Found& y) { return x.rank != y.rank ? x.rank > y.rank : x.c.word < y.c.word; });
+    std::vector<Candidate> out;
+    for (size_t i = 0; i < found.size() && i < 2; i++) out.push_back(found[i].c);
+    return out;
+}
+
+/// 猜整个词（不用模型，只查词库）：打的音节整个对上一个词（不靠模糊音）、这个词已经在前 3 个候选里时，
+/// 找以它开头、多一两个字的常用词。要够常用：词库里出现过 300 次以上（人名、地名这类少见的长词不猜），
+/// 也至少是开头那个词的 1/50；最多 2 个（同音词 3 个以上时 1 个），常用的在前（同 Swift 版 guessLonger）
+std::vector<Candidate> PinyinEngine::guessLonger(const std::vector<Token>& tokens, const std::vector<Match>& start,
+                                                 const std::unordered_set<std::string>& top,
+                                                 const std::unordered_set<std::string>& skip) const {
+    const int n = int(tokens.size());
+    if (n < 2 || n > 4) return {};
+    for (const auto& t : tokens) if (!t.isFull) return {};
+    const float vsHead = std::log(50.0f);
+    std::unordered_map<std::string, float> heads;
+    int sameSound = 0;
+    for (const auto& m : start) {
+        const Entry& e = entries_[m.first];
+        float p;
+        if (e.count() != n || !(e.score > kNegInf) || !matchPenalty(e, tokens, 0, p) || p != 0) continue;
+        sameSound++;
+        std::string w(word(e));
+        if (!top.count(w)) continue;
+        auto it = heads.find(w);
+        if (it == heads.end() || e.score > it->second) heads[w] = e.score;
+    }
+    if (heads.empty()) return {};
+    auto prefixChars = [](const std::string& s, int k) {
+        size_t i = 0;
+        for (int c = 0; c < k && i < s.size(); c++) {
+            unsigned char b = (unsigned char)s[i];
+            i += b < 0x80 ? 1 : b < 0xE0 ? 2 : b < 0xF0 ? 3 : 4;
+        }
+        return s.substr(0, i);
+    };
+    const int maxLen = std::min(n + 2, kMaxSyllables);
+    struct Found { std::string w; float score; uint64_t key; int count; };
+    std::vector<Found> found;
+    for (size_t id = 0; id < byFirst_.size(); id++) {
+        if (!tokens[0].allowed.contains(uint16_t(id))) continue;
+        for (int32_t idx : byFirst_[id]) {
+            const Entry& e = entries_[idx];
+            int c = e.count();
+            if (c <= n || c > maxLen || e.score < guessFloor_) continue;
+            bool ok = true;
+            for (int j = 1; j < n && ok; j++) ok = tokens[j].allowed.contains(sylAt(e.key(), j));
+            if (!ok) continue;
+            std::string w(word(e));
+            auto it = heads.find(prefixChars(w, n));
+            if (it == heads.end() || e.score < it->second - vsHead || skip.count(w)) continue;
+            found.push_back({w, e.score, e.key(), c});
+        }
+    }
+    std::sort(found.begin(), found.end(), [](const Found& a, const Found& b) { return a.score != b.score ? a.score > b.score : a.w < b.w; });
+    // 同音的词多（yiwu：义务、衣物、医务、义乌）时只猜 1 个，免得把要的词挤出前 5
+    const size_t most = sameSound >= 3 ? 1 : 2;
+    std::vector<Candidate> out;
+    for (const auto& f : found) {
+        bool dup = false;
+        for (const auto& o : out) if (o.word == f.w) { dup = true; break; }
+        if (dup) continue;
+        Candidate c;
+        c.word = f.w;
+        c.consumed = n;
+        c.key = f.key;
+        c.count = f.count;
+        c.consumesAll = true;
+        out.push_back(c);
+        if (out.size() >= most) break;
+    }
     return out;
 }
 
@@ -890,6 +1108,7 @@ void PinyinEngine::addEntry(const std::string& w, uint64_t key, uint8_t count, f
         entryWordID_.push_back(it == bigramIDs_.end() ? -1 : it->second);
     }
     byFirst_[key & 0x1FF].push_back(int32_t(entries_.size() - 1));
+    byChar_[firstCodepoint(w)].push_back(int32_t(entries_.size() - 1));
 }
 
 /// 记住用户选的词：常用的排到前面；整句（≤6 个音节）会学成新词
@@ -971,7 +1190,7 @@ std::string PinyinEngine::serializeLearned() const {
     char at[32];
     for (const auto& kv : learned_) {
         auto it = learnedAt_.find(kv.first);
-        std::snprintf(at, sizeof(at), "%.3f", it == learnedAt_.end() ? 0.0 : it->second);
+        std::snprintf(at, sizeof(at), "%.6f", it == learnedAt_.end() ? 0.0 : it->second);
         out += kv.first + "\t" + std::to_string(kv.second) + "\t" + at + "\n";
     }
     return out;
@@ -1001,7 +1220,7 @@ void PinyinEngine::mergeLearned(const std::string& text) {
     std::string merged;
     char at[32];
     for (const auto& kv : all) {
-        std::snprintf(at, sizeof(at), "%.3f", kv.second.second);
+        std::snprintf(at, sizeof(at), "%.6f", kv.second.second);
         merged += kv.first + "\t" + std::to_string(kv.second.first) + "\t" + at + "\n";
     }
     setLearned(merged);

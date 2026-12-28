@@ -19,6 +19,9 @@ internal static class VoiceWords
     private static DateTime learnedTime;
     private static long learnedSize = -1;
     private static long loadedAt;
+    private static string loadedTerms = "";
+    /// 测试只用给的词（不读用户的 learned.tsv 和术语表）；正式版一直是 null
+    public static string[]? TestWords;
 
     /// 词库在哪：解压出来的包里是 core\pinyin_dict.txt；装好以后在安装文件夹里 current.txt 写的那个版本文件夹（0.9.7 修：以前只找 core\，装好后一直「读不了」）
     internal static string DictPath
@@ -48,6 +51,15 @@ internal static class VoiceWords
 
     /// 换好的字和换了几处（0 = 原样）
     public static (string Text, int Changes) Fix(string text, string tag)
+    {
+        // 0.9.16：「我的词和术语」里的英文条目，只差大小写、空格的换回用户写法（type fly → Typefly）
+        int latin = 0;
+        if (TestWords == null) (text, latin) = MyTerms.FixLatin(text);
+        var (t, n) = FixHan(text, tag);
+        return (t, n + latin);
+    }
+
+    private static (string Text, int Changes) FixHan(string text, string tag)
     {
         if (tag != "hans" || text.Length < 2) return (text, 0);
         try
@@ -102,9 +114,14 @@ internal static class VoiceWords
             loadedAt = t;
             var info = new FileInfo(LearnedPath);
             bool learnedChanged = !info.Exists ? learnedSize != 0 : info.LastWriteTimeUtc != learnedTime || info.Length != learnedSize;
+            learnedChanged |= (TestWords == null ? string.Join(",", MyTerms.HanTerms()) : "") != loadedTerms;
             if (charSounds != null && !learnedChanged) return;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var user = ReadLearned(info);
+            // 0.9.16：「我的词和术语」的中文条目排在学过的词前面（用户亲手加的）
+            var mine = TestWords == null ? MyTerms.HanTerms() : new List<string>();
+            user = mine.Concat(user.Where(w => !mine.Contains(w))).Take(300).ToList();
+            var termsKey = string.Join(",", mine);
             learnedTime = info.Exists ? info.LastWriteTimeUtc : default;
             learnedSize = info.Exists ? info.Length : 0;
             // 字的读音只读一次（词库里单个字那几行）；用户词变了再算和它同音的常见写法
@@ -151,6 +168,7 @@ internal static class VoiceWords
             foreach (var w in list) common.Remove(w.Text);
             words = list;
             commonHomophones = common;
+            loadedTerms = termsKey;
             Log.Write($"语音用词库：{list.Count} 个常用词，{common.Count} 个同音常见写法，{sw.ElapsedMilliseconds} ms");
         }
     }
@@ -188,7 +206,6 @@ internal static class VoiceWords
     }
 
 #if BUBBLE_TEST
-    public static string[]? TestWords;
 
     /// --voice-words-test <词表> <识别结果+原句 tsv> <本来对的句子>：数错字、误改、每句用时
     public static void Test(string wordsFile, string casesFile, string corpusFile, string outFile)

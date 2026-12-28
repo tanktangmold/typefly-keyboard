@@ -31,7 +31,17 @@ internal static class Asr
     /// 下载地址的名字（提示里用）
     public static string Host(string url) => new Uri(url).Host;
 
-    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Typefly", "models");
+    /// 0.9.21 起：安装位置下的 models（安装时选的盘，安装程序给了普通身份写的权限）；以前下到 %LOCALAPPDATA%\Typefly\models、还没搬过去的接着用那份
+    public static string Folder
+    {
+        get
+        {
+            var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Typefly", "models");
+            var mine = Path.Combine(AppContext.BaseDirectory, "models");
+            if (!Directory.Exists(mine)) return legacy;
+            return File.Exists(Path.Combine(mine, Current.File)) || !File.Exists(Path.Combine(legacy, Current.File)) ? mine : legacy;
+        }
+    }
     public static string ModelPath => Path.Combine(Folder, Current.File);
     public static bool Downloaded => File.Exists(ModelPath);
 

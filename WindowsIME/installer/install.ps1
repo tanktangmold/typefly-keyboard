@@ -1,8 +1,9 @@
-﻿# 自由输入法 Windows 版：安装。复制到 C:\Program Files\Typefly，注册 64 位和 32 位输入法，
+# 自由输入法 Windows 版：安装。复制到 -Dest（安装程序里用户选的文件夹；不给就沿用上次的位置，再没有就是 C:\Program Files\Typefly），注册 64 位和 32 位输入法，
+# 小飞（guide\TypeflyGuide.exe，0.9.21 起和输入法一起装）和语音模型（models\）也在这个文件夹里，
 # 后台程序 Typefly.exe（AI 翻译、润色、表情包、设置）开机自动运行，开始菜单加「自由输入法设置」。
 # -Installer：安装程序 Typefly-Windows-<版本>-Setup.exe 调用（已经是管理员、没有窗口）：不问问题、不等回车，没装好时退出码 1
 [CmdletBinding()]
-param([switch]$Installer, [switch]$ConsoleMode, [switch]$SilentSetup)
+param([switch]$Installer, [switch]$ConsoleMode, [switch]$SilentSetup, [string]$Dest = '')
 $ErrorActionPreference = 'Stop'
 # The EXE path never needs console input. Require an explicit, usable console
 # before enabling prompts, even if a launcher lost the -Installer switch.
@@ -111,8 +112,11 @@ function Undo-CoreUpgrade {
     $file = $replaced[$i]
     try {
       if (Test-Path -LiteralPath $file.Path) {
-        if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) { throw '目标不再是文件。' }
-        Remove-Item -LiteralPath $file.Path -Force
+        if ($file.Folder) { Remove-Item -LiteralPath $file.Path -Recurse -Force }
+        else {
+          if (-not (Test-Path -LiteralPath $file.Path -PathType Leaf)) { throw '目标不再是文件。' }
+          Remove-Item -LiteralPath $file.Path -Force
+        }
       }
       if ($file.Backup) {
         Move-Item -LiteralPath $file.Backup -Destination $file.Path
@@ -156,16 +160,37 @@ try {
       throw "安装包缺少文件：$required"
     }
   }
-  $dest = Join-Path $env:ProgramFiles 'Typefly'
+  # 上次装在哪：卸载登记里的位置（0.9.21 以前都是 Program Files）
+  $uninstKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Typefly'
+  $previousDest = $null
+  try { $previousDest = (Get-ItemProperty -LiteralPath $uninstKey -Name 'InstallLocation' -ErrorAction Stop).InstallLocation } catch { }
+  $pf = Join-Path $env:ProgramFiles 'Typefly'
+  if (-not $previousDest -and (Test-Path -LiteralPath (Join-Path $pf 'TypeflyIME64.dll'))) { $previousDest = $pf }
+  if ($Dest) { $dest = $Dest.TrimEnd('\') }
+  elseif ($previousDest) { $dest = $previousDest.TrimEnd('\') }
+  else { $dest = $pf }
+  $dest = [IO.Path]::GetFullPath($dest)
+  # 输入法读词库用系统代码页：路径只能有英文字母、数字、空格和 - _ .，也不能是盘根
+  if ($dest -notmatch '^[A-Za-z]:\\[A-Za-z0-9 ._\\-]+$') { throw "安装位置只能用英文字母、数字（不能是盘根）：$dest" }
+  $moved = $previousDest -and ([IO.Path]::GetFullPath($previousDest).TrimEnd('\') -ne $dest) -and (Test-Path -LiteralPath $previousDest)
+  Write-SetupStatus "安装位置：$dest"
   New-Item -ItemType Directory -Force -Path $dest | Out-Null
+  # 输入法的 DLL 会被每个程序载入：文件夹只给管理员和系统改，别的人（含商店 App 的沙盒）只能读、运行，和 Program Files 一样。
+  # 不在 Program Files 里时继承来的权限（比如 D:\ 根目录允许所有人写）要换掉
+  if (-not $dest.StartsWith($env:ProgramFiles + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    $r = Start-Process "$env:SystemRoot\System32\icacls.exe" -ArgumentList @("`"$dest`"", '/inheritance:r', '/grant:r',
+      '*S-1-5-32-544:(OI)(CI)F', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX', '*S-1-15-2-1:(OI)(CI)RX', '*S-1-15-2-2:(OI)(CI)RX', '/T', '/C', '/Q') -Wait -PassThru -WindowStyle Hidden
+    if ($r.ExitCode -ne 0) { throw "设不了安装文件夹的权限（icacls 代码 $($r.ExitCode)）：换一个文件夹再试" }
+  }
+  # 语音模型（设置里下载）：这一个子文件夹普通身份也能写；只放模型文件（下完校验 sha256），程序不从这里载入
+  $models = Join-Path $dest 'models'
+  New-Item -ItemType Directory -Force -Path $models | Out-Null
+  [void](Start-Process "$env:SystemRoot\System32\icacls.exe" -ArgumentList @("`"$models`"", '/grant', '*S-1-5-32-545:(OI)(CI)M', '/Q') -Wait -PassThru -WindowStyle Hidden)
   # Keep both the old core and all replaced files until registrations succeed.
   # A renamed DLL may still be loaded, so retain .old backups until commit.
   Get-Process -Name 'Typefly' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dest\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
-  if (Test-Path -LiteralPath (Join-Path $src 'TypeflyGuide.exe') -PathType Leaf) {
-    Get-Process -Name 'TypeflyGuide' -ErrorAction SilentlyContinue |
-      Where-Object { $_.Path -eq (Join-Path $dest 'TypeflyGuide.exe') } |
-      Stop-Process -Force -ErrorAction SilentlyContinue
-  }
+  # 小飞：装在 guide\ 里的那份先关掉（单独装的 Typefly Desk 也关掉：两份都在等双击 Ctrl 会抢）
+  Get-Process -Name 'TypeflyGuide' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Milliseconds 500
   $current = Join-Path $dest 'current.txt'
   $firstShell = -not (Test-Path -LiteralPath $current -PathType Leaf)
@@ -182,6 +207,20 @@ try {
     [void](Backup-SetupFile $path)
     Copy-Item -LiteralPath $payload.FullName -Destination $path -Force
     Unblock-File -LiteralPath $path -ErrorAction SilentlyContinue
+  }
+  # 小飞（Typefly Desk，代码在 typefly-desk 仓库）：整个 guide 文件夹换成新的（自带的语音识别模型在 guide\speech）
+  $guideSrc = Join-Path $src 'guide'
+  if (Test-Path -LiteralPath $guideSrc -PathType Container) {
+    $guideDest = Join-Path $dest 'guide'
+    if (Test-Path -LiteralPath $guideDest) {
+      $guideOld = "$guideDest.$attempt.old"
+      Move-Item -LiteralPath $guideDest -Destination $guideOld
+      $replaced.Add([pscustomobject]@{ Path = $guideDest; Backup = $guideOld; Restored = $false; Folder = $true })
+    } else {
+      $replaced.Add([pscustomobject]@{ Path = $guideDest; Backup = $null; Restored = $false; Folder = $true })
+    }
+    Copy-Item -LiteralPath $guideSrc -Destination $guideDest -Recurse -Force
+    Get-ChildItem -LiteralPath $guideDest -File -Recurse | Unblock-File -ErrorAction SilentlyContinue
   }
   $registrations = @(
     @{ Label = 64; Regsvr = "$env:SystemRoot\System32\regsvr32.exe"; Name = 'TypeflyIME64.dll' }
@@ -244,8 +283,12 @@ try {
 
   # 只在新版已经生效后才清旧文件
   foreach ($file in $replaced) {
-    if ($file.Backup) { Remove-Item -LiteralPath $file.Backup -Force -ErrorAction SilentlyContinue }
+    if ($file.Backup) { Remove-Item -LiteralPath $file.Backup -Recurse -Force -ErrorAction SilentlyContinue }
   }
+  # 卸载登记跟着新位置走（安装程序随后也会写；用 .cmd 装的也对）
+  try {
+    if (Test-Path -LiteralPath $uninstKey) { Set-ItemProperty -LiteralPath $uninstKey -Name 'InstallLocation' -Value $dest }
+  } catch { }
   if ($previousCurrent) { Remove-Item -LiteralPath $previousCurrent -Force -ErrorAction SilentlyContinue }
 
   # 以前的安装留下的：换下来的旧文件、旧版本文件夹、0.5.2 以前的词库、旧名字的快捷方式。还被程序占着的下次装时再删
@@ -266,6 +309,46 @@ try {
     }
   } catch { Write-SetupStatus "旧文件没清干净（不影响使用）：$($_.Exception.Message)" }
 
+  # 换了位置（比如从 C:\Program Files 搬到 D:）：新的外壳已经注册（同一个 CLSID 指到新文件），旧文件夹删掉；
+  # 还被开着的程序占着的旧 DLL 留着，重启后再装一次或手动删
+  if ($moved) {
+    try {
+      Get-ChildItem -LiteralPath $previousDest -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'models' } |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+      $oldModels = Join-Path $previousDest 'models'
+      if (Test-Path -LiteralPath $oldModels) {
+        Get-ChildItem -LiteralPath $oldModels -File | ForEach-Object {
+          $to = Join-Path $models $_.Name
+          if (-not (Test-Path -LiteralPath $to)) { Move-Item -LiteralPath $_.FullName -Destination $to -ErrorAction SilentlyContinue }
+        }
+        Remove-Item -LiteralPath $oldModels -Recurse -Force -ErrorAction SilentlyContinue
+      }
+      Remove-Item -LiteralPath $previousDest -Force -ErrorAction SilentlyContinue
+      if (Test-Path -LiteralPath $previousDest) { Write-SetupStatus "旧位置 $previousDest 还有被占用的文件，重启电脑后可以删掉。" }
+    } catch { Write-SetupStatus "旧位置没删干净（不影响使用）：$($_.Exception.Message)" }
+  }
+  # 以前下到 %LOCALAPPDATA%\Typefly\models 的语音模型（约 490 MB）搬到安装位置，不占 C 盘
+  try {
+    $legacyModels = Join-Path $env:LOCALAPPDATA 'Typefly\models'
+    if ((Test-Path -LiteralPath $legacyModels) -and -not $dest.StartsWith($env:SystemDrive, [StringComparison]::OrdinalIgnoreCase)) {
+      Get-ChildItem -LiteralPath $legacyModels -File | ForEach-Object {
+        $to = Join-Path $models $_.Name
+        if (-not (Test-Path -LiteralPath $to)) { Move-Item -LiteralPath $_.FullName -Destination $to -ErrorAction SilentlyContinue }
+      }
+    }
+  } catch { Write-SetupStatus "语音模型没搬过去（不影响使用，会接着用原来的）：$($_.Exception.Message)" }
+  # 小飞开机在后台等：由输入法的后台程序 Typefly.exe 启动它（设置里关了「开机打开」就不启动）。
+  # 以前单独装的 Typefly Desk 自己的开机项改指到这一份，免得两份都开
+  try {
+    $guideExe = Join-Path $dest 'guide\TypeflyGuide.exe'
+    if (Test-Path -LiteralPath $guideExe) {
+      $userRun = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+      $hk = Get-Item -LiteralPath $userRun
+      if (@($hk.GetValueNames()) -contains 'TypeflyGuide') { Set-ItemProperty -LiteralPath $userRun -Name 'TypeflyGuide' -Value "`"$guideExe`" --background" }
+      New-Item -Path 'HKCU:\Software\Typefly\Guide' -Force | Out-Null
+      Set-ItemProperty -LiteralPath 'HKCU:\Software\Typefly\Guide' -Name 'Path' -Value $guideExe
+    }
+  } catch { Write-SetupStatus "小飞的开机项没改好（不影响输入法）：$($_.Exception.Message)" }
   # Legacy startup cleanup and UI notifications are nonessential after activation.
   try {
     $old = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Typefly' -ErrorAction Stop).Typefly

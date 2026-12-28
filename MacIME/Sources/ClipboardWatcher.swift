@@ -128,7 +128,19 @@ final class ClipboardWatcher {
     private func handleDouble(_ text: String) {
         let r = remember(text)
         guard !r.isNative else { return }
+        // 1.0.102（用户 12-29）：剪贴板从别的电脑同步过来（Windows、另一台 Mac）时这台也看到「连拷两下」，
+        // 两台各翻一次、多花一份 token。只有这台刚有人按过键、点过鼠标才翻；同步来的只记下对方的话
+        guard Self.localInputJustNow() else {
+            DebugLog.write("看外文：这台 2 秒内没人按键，是别的设备同步来的拷贝，不翻译")
+            return
+        }
         showMeaning(of: text, from: r.lang)
+    }
+
+    /// 这台 Mac 2 秒内有没有人按键、点鼠标（键盘鼠标共享工具发来的也算：那时人就在用这台）
+    static func localInputJustNow(within seconds: Double = 2) -> Bool {
+        guard let any = CGEventType(rawValue: ~0) else { return true }
+        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: any) < seconds
     }
 
     /// 鼠标正下方弹气泡（选字时鼠标就在那段字旁边）；翻译中先显示「正在翻译…」，边收边显示。

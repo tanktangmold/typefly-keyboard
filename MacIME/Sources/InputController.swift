@@ -95,13 +95,13 @@ final class TypeflyInputController: IMKInputController {
 
     private var shiftAlone = false
     private var keyGen = 0
-    // 双击 Control（选中了字 = 译成常用；和屏幕向导的 DoubleControl 同一套数：一下 ≤0.3 秒，间隔 ≤0.35 秒）
+    // 双击 Control（选中了字 = 译成常用；和小飞的 DoubleControl 同一套数：一下 ≤0.3 秒，间隔 ≤0.35 秒）
     private static var ctrlDownAt: TimeInterval = 0
     private static var ctrlFirstUpAt: TimeInterval = 0
     private static var ctrlIsDown = false
     private static var ctrlClean = false
     private static var ctrlSecond = false
-    /// 屏幕向导送测试按键前发 com.typefly.guide.syntheticKeys：之后 1.5 秒里的双击 Control 不算
+    /// 小飞送测试按键前发 com.typefly.guide.syntheticKeys：之后 1.5 秒里的双击 Control 不算
     static var guideSyntheticAt = Date.distantPast
     /// 「已接手」通知名（自测换成 .selftest，免得真的向导收到）
     static var claimedName = "com.typefly.doubleControl.claimed"
@@ -352,7 +352,11 @@ final class TypeflyInputController: IMKInputController {
             }
             // Caps Lock 开着、没在打字：大写字母直接给 App（和系统输入法一样）
             if !composing, event.modifierFlags.contains(.capsLock) { return false }
-            if shift && !composing { return false }       // 大写字母直接打出来
+            // ⇧+字母开头：拼音、日文里打 Hello、ABC 这种字母词（候选是原样的字母和英文词，空格上屏；和 iPhone 的大写键一样）
+            if shift && !composing {
+                if Prefs.englishWords, Self.mode.word == nil, Self.mode != .english, startLetters(ch, client) { return true }
+                return false                              // 大写字母直接打出来
+            }
             if shift, Self.mode != .english, startLetters(ch, client) { return true }
             if Self.mode == .english {                    // 英文的这句正在等翻译、润色：接着打进这句
                 addWord(String(ch), client)
@@ -507,6 +511,24 @@ final class TypeflyInputController: IMKInputController {
             guard !text.isEmpty else {
                 Self.voiceState = .idle
                 VoicePanel.shared.message(String(localized: "没听到说话"), seconds: 1.5)
+                return
+            }
+            // 1.0.100 说意思，不说句子：15 分钟内选中 / 拷贝过对方的话 → 把说的意思写成对方语言的完整回复，旁边显示母语意思
+            if let conv = ClipboardWatcher.shared.freshContext, let code = ClipboardWatcher.shared.selectionReplyLanguage,
+               let lang = TargetLanguage.find(code) {
+                VoicePanel.shared.working(String(localized: "正在写回复…"))
+                Self.voiceTask = Task { @MainActor [weak self] in
+                    do {
+                        let reply = try await Translator().voiceReply(text, to: lang, conversation: conv)
+                        guard Self.voiceGen == gen, Self.voiceState == .finishing else { return }
+                        self?.insertVoice(reply, client, gen: gen)
+                        self?.showMeaning(of: reply, language: code, client)
+                        DebugLog.write("按住说话：写成\(code)回复，\(reply.count) 个字")
+                    } catch {
+                        DebugLog.write("语音回复没成（原样上屏）：\(error)")
+                        self?.insertVoice(text, client, gen: gen)
+                    }
+                }
                 return
             }
             guard Prefs.voicePolish else { self?.insertVoice(text, client, gen: gen); return }
@@ -694,7 +716,7 @@ final class TypeflyInputController: IMKInputController {
             Self.ctrlClean = false; Self.ctrlFirstUpAt = 0
             return
         }
-        // 屏幕向导自己送的按键（测试）不算
+        // 小飞自己送的按键（测试）不算
         // IMK 转来的 NSEvent 是重建的，读不到记号（向导 12-14 端到端测试）：再看向导刚发的「我要送按键了」通知
         if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == 0x54594744 { return }
         if Date().timeIntervalSince(Self.guideSyntheticAt) < 1.5 { return }
@@ -1115,7 +1137,12 @@ final class TypeflyInputController: IMKInputController {
         let spoken = !composing && selection == nil ? adoptDictation(client) : nil
         guard composing || selection != nil || runRange(client) != nil else { return false }
         // 说进来的话看字本身是哪种语言（打英文时也可能说的是中文）
+        // 正在打的：前面已经打好一段（可能是中文里换日文打了几个词），按整段字认，不按现在的输入法（用户 12-28）
+        // 没在打字：刚一个词一个词上屏的这句（拿回来翻译的就是它）
+        let typed = composing ? (!sentence.isEmpty ? composingText() : nil)
+            : spoken == nil && selection == nil && runRange(client) != nil ? run : nil
         let src = selection.map { language(of: $0.text) } ?? spoken.map { language(of: $0, spoken: true) }
+            ?? typed.map { language(of: $0) }
             ?? (composing ? source ?? Self.mode.language : Self.mode.language)
         if Shortcuts.family(code) == Shortcuts.family(src) {
             guard composing else { return false }
@@ -1253,13 +1280,17 @@ final class TypeflyInputController: IMKInputController {
             candidates = []; tokens = []; display = ""
             if !picked.isEmpty { finishGroup(client); return }
         } else if lettersOnly {
-            candidates = [PinyinEngine.Candidate(word: pinyin, consumed: 0, key: 0, count: 0, consumesAll: true)]
+            // 字母原样排第一，后面是以它开头的英文词（Hello → Hello, Hello… ；ANI → ANIMAL）
+            candidates = ([pinyin] + englishWords(pinyin).filter { $0 != pinyin }).map {
+                PinyinEngine.Candidate(word: $0, consumed: 0, key: 0, count: 0, consumesAll: true)
+            }
             tokens = []
             display = pinyin
         } else {
             // 前面刚上屏的词（同一次输入里先选的一段，或上一次打的词）也参考，整句更准
             let context = picked.last?.word ?? lastWord
-            let s = engine.suggest(pinyin, after: context)
+            // 猜下一个词：自己打完上一个词后常接着打的词也给引擎（12-18）
+            let s = engine.suggest(pinyin, after: context, followers: memory.followers(of: context))
             tokens = s.tokens
             display = s.display
             candidates = s.candidates
@@ -1274,9 +1305,26 @@ final class TypeflyInputController: IMKInputController {
                 }
                 candidates.insert(contentsOf: extra, at: 1)
             }
+            // 夹着打的英文单词（hello、meeting）：规则见 KeyboardUI/EnglishWords.swift 的 MixedEnglish（和 iPhone 一样）
+            let raw = pinyin.replacingOccurrences(of: "'", with: "")
+            if raw.count >= 2, !pinyin.contains("'"), Prefs.englishWords {
+                let p = MixedEnglish.plan(raw, native: !tokens.isEmpty && tokens.allSatisfy(\.isFull), existing: candidates.map(\.word),
+                                          count: memory.englishCount, mine: memory.englishCompletions)
+                candidates.insert(contentsOf: p.words.map {
+                    PinyinEngine.Candidate(word: $0, consumed: tokens.count, key: 0, count: 0, consumesAll: true)
+                }, at: p.at)
+            }
         }
         render(client)
     }
+
+    /// 这串字母对上的英文词（关了「英文单词联想和纠错」就没有）
+    private func englishWords(_ letters: String) -> [String] {
+        Prefs.englishWords ? MixedEnglish.words(letters, count: memory.englishCount, mine: memory.englishCompletions) : []
+    }
+
+    /// 自测用：现在候选栏上的词（拼音 / 日文）
+    var debugCandidates: [String] { ja.isEmpty ? candidates.map(\.word) : jaCands.map(\.word) }
 
     private var candidateCount: Int { wordActive ? wordSugs.items.count : ja.isEmpty ? candidates.count : jaCands.count }
 
@@ -1316,6 +1364,13 @@ final class TypeflyInputController: IMKInputController {
                 JapaneseEngine.Candidate(word: $0, consumed: top.consumed, fullReading: top.fullReading)
             }, at: 1)
         }
+        // 夹着打的英文单词：罗马字整个拼得成假名（make）排第三，拼不成（hello）照 MixedEnglish 的规则
+        let raw = rawJapaneseLetters()
+        if !reading.isEmpty, raw.count >= 2, Prefs.englishWords, raw.allSatisfy({ $0.isASCII && $0.isLetter }) {
+            let p = MixedEnglish.plan(raw, native: (ja.tail.isEmpty || ja.tail == "n") && !ja.kana.contains { $0.isASCII && $0.isLetter }, existing: jaCands.map(\.word),
+                                      count: memory.englishCount, mine: memory.englishCompletions)
+            jaCands.insert(contentsOf: p.words.map { JapaneseEngine.Candidate(word: $0, consumed: reading.count) }, at: p.at)
+        }
         display = ja.display
         render(client)
     }
@@ -1353,7 +1408,9 @@ final class TypeflyInputController: IMKInputController {
         let c = jaCands[index]
         let reading = c.fullReading ?? String(ja.reading.prefix(c.consumed))
         let emoji = EmojiWords.isEmoji(c.word)            // 表情不记进词库，也不算进整句
-        if !emoji {
+        let english = c.word.allSatisfy(\.isASCII)        // 英文词：记成打过的英文词，不记进日文词库
+        if english { memory.learnEnglish(c.word, atSentenceStart: false) }
+        if !emoji && !english {
             memory.learnJapanese(reading: reading, word: c.word)
             memory.learnNext(after: lastWord, c.word)
             lastWord = c.word
@@ -1939,7 +1996,9 @@ final class TypeflyInputController: IMKInputController {
     private func pick(_ index: Int, _ client: IMKTextInput) {
         guard index >= 0, index < candidates.count else { return }
         let c = candidates[index]
-        if lettersOnly {                                  // 字母原样：不记进拼音词库
+        // 字母原样、英文词：不记进拼音词库（英文词记成打过的英文词）
+        if lettersOnly || (c.word.allSatisfy(\.isASCII) && c.word.contains(where: \.isLetter)) {
+            if c.word.count > 1, c.word != c.word.uppercased() || c.word.count > 3 { memory.learnEnglish(c.word, atSentenceStart: false) }
             picked.append(c)
             pinyin = ""
             finishGroup(client)
@@ -2002,6 +2061,23 @@ final class TypeflyInputController: IMKInputController {
             finishGroup(client)
         }
     }
+
+    /// 下划线里现在的整段字（和 commitEverything 上屏的一样，不改任何状态）：认语言用
+    private func composingText() -> String {
+        var text = sentence + out(picked.map(\.word).joined())
+        if wordActive { text += word?.text ?? "" }
+        else if !jaConv.isEmpty { text += jaConv.map(\.word).joined() }
+        else if !ja.isEmpty {
+            let first = jaCands.first
+            text += first != nil && first!.consumed >= ja.reading.count ? first!.word : ja.committed
+        } else if let first = candidates.first, !pinyin.isEmpty {
+            text += first.consumesAll || first.consumed >= tokens.count ? out(first.word) : ""
+        }
+        return text
+    }
+
+    /// 测试用：这段字（正在打的整段）是哪种语言
+    func debugLanguage(of text: String) -> String { language(of: text) }
 
     private func commitEverything(_ client: IMKTextInput, raw: Bool = false) {
         cancelTranslation(client, rerender: false)
@@ -2451,11 +2527,11 @@ final class TypeflyInputController: IMKInputController {
         let shotKey = Shortcuts.key(for: ScreenshotHotKey.id).map { "  " + $0.label } ?? ""
         m.addItem(NSMenuItem(title: String(localized: "截图") + shotKey, action: #selector(takeScreenshot(_:)), keyEquivalent: ""))
         m.addItem(.separator())
-        // 扩展「屏幕向导」：装了是入口，没装点了看说明
-        let guide = Extensions.guideApp != nil ? String(localized: "找不到在哪？问屏幕…（双击 Control）") : String(localized: "找不到在哪？问屏幕…（扩展，没装）")
-        m.addItem(NSMenuItem(title: guide, action: #selector(showGuide(_:)), keyEquivalent: ""))
+        // 小飞（1.0.103 起和输入法一起装）
+        m.addItem(NSMenuItem(title: String(localized: "小飞…（双击 Control）"), action: #selector(showGuide(_:)), keyEquivalent: ""))
         m.addItem(NSMenuItem(title: String(localized: "使用方法"), action: #selector(showHelp(_:)), keyEquivalent: ""))
         m.addItem(NSMenuItem(title: String(localized: "iPhone 版（App Store）…"), action: #selector(openPhoneApp(_:)), keyEquivalent: ""))
+        m.addItem(NSMenuItem(title: String(localized: "意见反馈…"), action: #selector(openFeedback(_:)), keyEquivalent: ""))
         // 版本号：每次更新都加一，用户装好后在这里核对
         m.addItem(.separator())
         let version = NSMenuItem(title: String(localized: "版本 \(AppInfo.version)"), action: nil, keyEquivalent: "")
@@ -2478,15 +2554,14 @@ final class TypeflyInputController: IMKInputController {
     }
     @objc func togglePunctuation(_ sender: Any?) { Prefs.chinesePunctuation.toggle() }
     @objc func openPhoneApp(_ sender: Any?) { PhoneApp.open() }
+    @objc func openFeedback(_ sender: Any?) { FeedbackMail.open() }
 
-    /// 「屏幕向导」是单独安装的扩展（录屏权限只给它，输入法本身看不到屏幕）：装了就打开提问框，没装就说明一下
+    /// 小飞（Typefly Desk）：和输入法一起装、单独的 App（录屏权限只给它，输入法本身看不到屏幕）。打开它的提问框；万一没装好说一声
     @objc func showGuide(_ sender: Any?) {
         if Extensions.openGuide() { return }
-        BubblePanel.shared.show(title: String(localized: "扩展 · 屏幕向导"), text: String(localized: """
-        找不到某个设置在哪时：双击 Control，用中文问一句（比如「怎么关掉通知预览」），屏幕上就圈出要点的地方，一步步带你找到。
-        这是 Typefly 的扩展，要单独安装：把「Typefly 屏幕向导」放进「应用程序」文件夹，输入法会自动加载它。
-        录屏权限只给扩展，输入法本身看不到屏幕。
-        """), near: caretRect(), seconds: 12)
+        BubblePanel.shared.show(title: String(localized: "小飞没装好"),
+                                text: String(localized: "小飞（Typefly Desk）和输入法一起装：重新打开一次「自由输入法 Typefly 设置」App 就会装上。"),
+                                near: caretRect(), seconds: 12)
     }
 
     @objc func showSettings(_ sender: Any?) {
@@ -2508,7 +2583,7 @@ final class TypeflyInputController: IMKInputController {
         表情包：打一句心情按 ` 键，按数字拷贝，再 ⌘V 发出去。
         截图：按 ⌃⌥A 拖一块，能画框、箭头、马赛克、写字，提取文字、翻译，钉在屏幕上、保存；回车拷贝，Esc 取消。
         AI 服务（Claude、ChatGPT 订阅等）：菜单栏输入法图标 › 设置。
-        找不到某个设置在哪：装上扩展「屏幕向导」，双击 Control 问一句。
+        小飞：没选中字时双击 Control（或在小飞设置里打开「呼叫小飞」后喊它），说要做什么，它在屏幕上指给你看、或者直接帮你做。
         手机上也能用：App Store 搜「自由输入法」，或者点菜单里的「iPhone 版」。
         """), near: caretRect(), seconds: 12)
     }

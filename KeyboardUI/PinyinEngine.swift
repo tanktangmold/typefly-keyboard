@@ -234,6 +234,24 @@ final class PinyinEngine {
         learnedAt = AppGroup.defaults.dictionary(forKey: Self.learnedAtKey) as? [String: Double] ?? [:]
         rebuildLearnedKeys()
         buildParticles()
+        // 猜整个词的最低分：按词库第一行（最常用的词）的次数折算出「出现 guessMinCount 次」的分数。
+        // 第二次起大表从缓存映射，不经过 buildTables，所以在这里算
+        var top: Float = -.infinity
+        for e in entries where e.score > top { top = e.score }
+        let f0 = Self.firstCount(file)
+        guessFloor = f0 > 0 && top > -.infinity ? top + Float(log(Self.guessMinCount / f0)) : .infinity
+    }
+
+    /// 词库第一行的次数（「的\t4828295\tde」）
+    private static func firstCount(_ file: NSData) -> Double {
+        let b = file.bytes.assumingMemoryBound(to: UInt8.self)
+        var i = 0
+        while i < file.length, b[i] != 9, b[i] != 10 { i += 1 }
+        guard i < file.length, b[i] == 9 else { return 0 }
+        i += 1
+        var v: Double = 0
+        while i < file.length, b[i] >= 48, b[i] <= 57 { v = v * 10 + Double(b[i] - 48); i += 1 }
+        return v
     }
 
     /// 找出语气词、介词连词单字的词条
@@ -676,7 +694,8 @@ final class PinyinEngine {
     // MARK: - 候选
 
     /// 输入一串拼音，返回切分、候选（含拼错纠正）和拼音栏显示
-    func suggest(_ input: String, limit: Int = 80, after previous: String? = nil) -> Suggestion {
+    /// followers：打完 previous 后自己常接着打的词（WordMemory），用来猜下一个词
+    func suggest(_ input: String, limit: Int = 80, after previous: String? = nil, followers: [String] = []) -> Suggestion {
         var tokens = tokenize(input)
         guard isLoaded, !tokens.isEmpty else { return Suggestion(tokens: tokens, candidates: [], display: display(tokens)) }
         let n = tokens.count
@@ -764,12 +783,30 @@ final class PinyinEngine {
             }
         }
 
-        // 5. 选过的词排最前
+        // 5. 选过的词：拼音整个对上的排最前；只打了开头的更长的词排在第一个后面（第 2～4 个）
         let mine = remembered(tokens, from: at[0])
-        if !mine.isEmpty {
-            let words = Set(mine.map(\.word))
+        if !mine.exact.isEmpty || !mine.longer.isEmpty {
+            let words = Set((mine.exact + mine.longer).map(\.word))
             result.removeAll { words.contains($0.word) && ($0.consumed == n || $0.consumesAll) }
-            result.insert(contentsOf: mine, at: 0)
+            result.insert(contentsOf: mine.exact, at: 0)
+            result.insert(contentsOf: mine.longer, at: min(result.count, max(1, min(mine.exact.count, 3))))
+        }
+
+        // 6. 猜下一个词：刚上屏一个词，接着打的是下一个词的开头时，猜出整个下一个词（键盘 + zuo → 左边），最多 2 个
+        // 7. 猜整个词：打了两个以上完整音节，词库里接着这个词、更长的常用词（youxia → 右下角），最多 2 个。
+        //    都不占第一个，也不挤掉原来的第二个：放在它们（和选过的更长的词）后面（用户 12-18）
+        var pos = min(result.count, (mine.exact.isEmpty ? 1 : min(mine.exact.count, 3)) + mine.longer.count + 1)
+        let next = guessNext(tokens, after: previous, followers: followers, skip: Set(result.prefix(pos).map(\.word)))
+        if !next.isEmpty {
+            let words = Set(next.map(\.word))
+            let head = Array(result.prefix(pos))
+            let tail = result.dropFirst(pos).filter { !(words.contains($0.word) && ($0.consumed == n || $0.consumesAll)) }
+            result = head + next + tail
+            pos += next.count
+        }
+        let guess = guessLonger(tokens, from: at[0], top: Set(result.prefix(3).map(\.word)), skip: Set(result.prefix(12).map(\.word)))
+        if !guess.isEmpty {
+            result.insert(contentsOf: guess.prefix(next.isEmpty ? 2 : 1), at: min(result.count, pos))
         }
         return Suggestion(tokens: tokens, candidates: result, display: shown)
     }
@@ -994,15 +1031,16 @@ final class PinyinEngine {
         AppGroup.defaults.set(learnedAt, forKey: Self.learnedAtKey)
     }
 
-    /// 选过的词排第一（用户：「我已经选择过的，下次再打这个词的时候，自动排在第一个」）：
-    ///   - 打的拼音和这个词完全对得上（全拼、简拼都算，靠模糊音对上的不算）
-    ///   - 打完一个完整音节、词还没打完时，以它开头、选过的更长的词也提到前面（shui → 税务），最多 3 个
+    /// 选过的词提到前面（用户：「我已经选择过的，下次再打这个词的时候，自动排在第一个」）：
+    ///   - exact：打的拼音和这个词完全对得上（全拼、简拼都算，靠模糊音对上的不算），排第一
+    ///   - longer：打完一个完整音节、词还没打完时，以它开头、选过的更长的词（shui → 税务），最多 3 个。
+    ///     不排第一，排在第一个后面（用户 12-18：打「我」时「我想你」不能占第一位，放第二三四位，按数字选）
     /// 多个都选过时，最近一次选的在最前，同样新的按选的次数
-    private func remembered(_ tokens: [Token], from start: [(Int32, Float)]) -> [Candidate] {
+    private func remembered(_ tokens: [Token], from start: [(Int32, Float)]) -> (exact: [Candidate], longer: [Candidate]) {
         let n = tokens.count
-        guard options.learn, !learnedList.isEmpty, n > 0 else { return [] }
+        guard options.learn, !learnedList.isEmpty, n > 0 else { return ([], []) }
         // 只打了一个声母（s、w）还没定：不提前，免得每按一个字母第一个候选都在变
-        guard n >= 2 || tokens[0].isFull else { return [] }
+        guard n >= 2 || tokens[0].isFull else { return ([], []) }
         var found: [(c: Candidate, at: Double, times: Int)] = []
         var seen = Set<String>()
         for (idx, _) in start {
@@ -1013,8 +1051,8 @@ final class PinyinEngine {
             found.append((Candidate(word: e.word, consumed: n, key: e.key, count: n), learnedAt[tag] ?? 0, times))
         }
         let letters = tokens.reduce(0) { $0 + $1.text.count }
+        var longer: [(c: Candidate, at: Double, times: Int)] = []
         if tokens[0].isFull, letters >= 2, n < Self.maxSyllables {
-            var longer: [(c: Candidate, at: Double, times: Int)] = []
             for w in learnedList where w.count > n && w.count <= Self.maxSyllables && !seen.contains(w.tag) {
                 var ok = true
                 for j in 0..<n where !tokens[j].allowed.contains(syl(w.key, j)) { ok = false; break }
@@ -1023,11 +1061,128 @@ final class PinyinEngine {
                                learnedAt[w.tag] ?? 0, times))
             }
             longer.sort { $0.at != $1.at ? $0.at > $1.at : $0.times > $1.times }
-            found += longer.prefix(3)
         }
         found.sort { $0.at != $1.at ? $0.at > $1.at : $0.times > $1.times }
-        return found.map(\.c)
+        return (found.map(\.c), longer.prefix(3).map(\.c))
     }
+
+    /// 猜整个词（不用模型，只查词库）：打的音节整个对上一个词（不靠模糊音）、这个词已经在前 3 个候选里时，
+    /// 找以它开头、多一两个字的常用词。要够常用：词库里出现过 guessMinCount 次以上（人名、地名这类少见的长词不猜），
+    /// 也至少是开头那个词的 1/50；最多 2 个（同音词 3 个以上时 1 个），常用的在前
+    private func guessLonger(_ tokens: [Token], from start: [(Int32, Float)], top: Set<String>, skip: Set<String>) -> [Candidate] {
+        let n = tokens.count
+        guard n >= 2, n <= 4, tokens.allSatisfy(\.isFull) else { return [] }
+        var heads: [String: Float] = [:]
+        var sameSound = 0
+        for (idx, _) in start {
+            let e = entries[Int(idx)]
+            guard Int(e.count) == n, e.score > -.infinity, matchPenalty(e, tokens, at: 0) == 0 else { continue }
+            sameSound += 1
+            guard top.contains(e.word) else { continue }
+            heads[e.word] = max(heads[e.word] ?? -.infinity, e.score)
+        }
+        guard !heads.isEmpty else { return [] }
+        let maxLen = min(n + 2, Self.maxSyllables)
+        var found: [(word: String, score: Float, e: Entry)] = []
+        for (id, list) in byFirst.enumerated() where tokens[0].allowed.contains(UInt16(id)) {
+            for idx in list {
+                let e = entries[Int(idx)]
+                let c = Int(e.count)
+                guard c > n, c <= maxLen, e.score >= guessFloor else { continue }
+                var ok = true
+                for j in 1..<n where !tokens[j].allowed.contains(syl(e.key, j)) { ok = false; break }
+                guard ok else { continue }
+                let w = e.word
+                guard let hs = heads[String(w.prefix(n))], e.score >= hs - Self.guessVsHead, !skip.contains(w) else { continue }
+                found.append((w, e.score, e))
+            }
+        }
+        found.sort { $0.score != $1.score ? $0.score > $1.score : $0.word < $1.word }
+        // 同音的词多（yiwu：义务、衣物、医务、义乌）时只猜 1 个，免得把要的词挤出前 5
+        let most = sameSound >= 3 ? 1 : 2
+        var out: [Candidate] = []
+        for f in found where !out.contains(where: { $0.word == f.word }) {
+            out.append(Candidate(word: f.word, consumed: n, key: f.e.key, count: Int(f.e.count), consumesAll: true))
+            if out.count >= most { break }
+        }
+        return out
+    }
+    /// 猜下一个词（12-18 用户：边打边猜接下来要说的词，不用模型，用词的编码算）：
+    /// previous 是刚上屏的词，打的拼音（可以只打了开头几个字母）对得上下一个词的开头几个音节时，猜出整个词。来源：
+    ///   1. followers：自己打完 previous 后常接着打的词（排最前）
+    ///   2. 词库里以 previous 开头的更长的词，取后半部分（右下 + j → 角，键盘 + shu → 输入）；要够常用（guessMinCount）
+    ///   3. 上下文表（例句统计）里常接在 previous 后面的词（明天 + you → 有空），关联要够强（PMI ≥ 3）
+    /// 最多 2 个
+    private func guessNext(_ tokens: [Token], after previous: String?, followers: [String], skip: Set<String>) -> [Candidate] {
+        let n = tokens.count
+        guard n > 0, n < Self.maxSyllables, let p = previous?.filter({ !$0.isWhitespace }), !p.isEmpty,
+              p.unicodeScalars.allSatisfy({ $0.value >= 0x3400 }) else { return [] }
+        func fits(_ key: UInt64, from m: Int) -> Bool {
+            for j in 0..<n where !tokens[j].allowed.contains(syl(key, m + j)) { return false }
+            return true
+        }
+        var found: [(c: Candidate, rank: Float)] = []
+        func add(_ word: String, _ key: UInt64, _ count: Int, _ rank: Float) {
+            guard !skip.contains(word), word != p else { return }
+            if let i = found.firstIndex(where: { $0.c.word == word }) {
+                if rank > found[i].rank { found[i].rank = rank }
+                return
+            }
+            found.append((Candidate(word: word, consumed: n, key: key, count: count, consumesAll: count > n), rank))
+        }
+        // 2. 词库里以 previous 开头的词
+        let m = p.count
+        if m <= 4, let first = p.first {
+            for idx in byChar[first] {
+                let e = entries[Int(idx)]
+                let c = Int(e.count)
+                guard c - m >= n, c - m >= (m >= 2 ? 1 : 2), e.score >= guessFloor else { continue }
+                let w = e.word
+                guard w.count == c, w.hasPrefix(p), fits(e.key, from: m) else { continue }
+                add(String(w.dropFirst(m)), e.key >> (Self.bitsPerSyl * UInt64(m)), c - m, e.score)
+            }
+        }
+        // 1 和 3：在以打的第一个音节开头的词里找
+        let mine = Set(followers.filter { $0.unicodeScalars.allSatisfy { $0.value >= 0x3400 } })
+        var pair: [Int32: Float] = [:]
+        let a = contextID(p)
+        if a >= 0 {
+            let lo = UInt64(UInt32(a)) << 32
+            var l = 0, h = bigramKeys.count
+            while l < h { let mid = (l + h) >> 1; if bigramKeys[mid] < lo { l = mid + 1 } else { h = mid } }
+            while l < bigramKeys.count, bigramKeys[l] >> 32 == lo >> 32 {
+                let v = Float(bigramValues[l])
+                if v >= Self.nextMinPMI { pair[Int32(truncatingIfNeeded: bigramKeys[l] & 0xFFFF_FFFF)] = v }
+                l += 1
+            }
+        }
+        if !mine.isEmpty || !pair.isEmpty {
+            for (id, list) in byFirst.enumerated() where tokens[0].allowed.contains(UInt16(id)) {
+                for idx in list {
+                    let e = entries[Int(idx)]
+                    let c = Int(e.count)
+                    guard c >= n, c >= 2, e.score > -.infinity, fits(e.key, from: 0) else { continue }
+                    let w = e.word
+                    if mine.contains(w), w.count == c, let r = followers.firstIndex(of: w) {
+                        add(w, e.key, c, 1000 - Float(r))                       // 自己的习惯排最前
+                    } else if let wid = Int(idx) < entryWordID.count ? entryWordID[Int(idx)] : nil, wid >= 0,
+                              let v = pair[wid], e.score >= guessFloor - Self.nextPairSlack, w.count == c {
+                        add(w, e.key, c, e.score + v)
+                    }
+                }
+            }
+        }
+        found.sort { $0.rank != $1.rank ? $0.rank > $1.rank : $0.c.word < $1.c.word }
+        return found.prefix(2).map(\.c)
+    }
+    /// 上下文表里的词要关联够强（PMI），也可以比 guessMinCount 少见一些（ln）
+    private static let nextMinPMI: Float = 3.0
+    private static let nextPairSlack: Float = log(3)
+
+    /// 猜的词至少是开头那个词的 1/50（ln），词库里至少出现 300 次
+    private static let guessVsHead: Float = log(50)
+    private static let guessMinCount: Double = 300
+    private var guessFloor: Float = .infinity
 
     private func addEntry(_ e: Entry) {
         entries.append(e)

@@ -25,7 +25,7 @@ std::string languageLabel(const std::string& code) {
 }
 
 std::string detectLanguage(const std::string& s) {
-    int kana = 0, hangul = 0, han = 0, latin = 0, cyrillic = 0, thai = 0;
+    int hira = 0, kata = 0, hangul = 0, han = 0, latin = 0, cyrillic = 0, thai = 0;
     for (size_t i = 0; i < s.size();) {
         unsigned char c = s[i];
         char32_t v;
@@ -36,18 +36,27 @@ std::string detectLanguage(const std::string& s) {
         else v = c & 0x07;
         for (int k = 1; k < n && i + k < s.size(); k++) v = (v << 6) | (s[i + k] & 0x3F);
         i += n;
-        if ((v >= 0x3040 && v <= 0x30FF) || (v >= 0x31F0 && v <= 0x31FF) || (v >= 0xFF66 && v <= 0xFF9F)) kana++;
+        if (v >= 0x3041 && v <= 0x309F) hira++;
+        else if ((v >= 0x30A0 && v <= 0x30FF) || (v >= 0x31F0 && v <= 0x31FF) || (v >= 0xFF66 && v <= 0xFF9F)) kata++;
         else if ((v >= 0xAC00 && v <= 0xD7AF) || (v >= 0x1100 && v <= 0x11FF) || (v >= 0x3130 && v <= 0x318F)) hangul++;
         else if ((v >= 0x4E00 && v <= 0x9FFF) || (v >= 0x3400 && v <= 0x4DBF)) han++;
         else if ((v >= 'A' && v <= 'Z') || (v >= 'a' && v <= 'z') || (v >= 0xC0 && v <= 0x24F)) latin++;
         else if (v >= 0x400 && v <= 0x4FF) cyrillic++;
         else if (v >= 0xE00 && v <= 0xE7F) thai++;
     }
-    if (kana >= 1 && kana * 10 >= han) return "ja";
+    // 0.9.16（用户 12-28）：按占多少认，和 Mac / iPhone 同一条规则（Shared/AppleTranslation.swift scriptGuess）。
+    // 中文里夹几个日文词（ターコイズ）、英文词（lead time）还是中文，按 Alt+日文 / 英文 照常翻译，不说「已经是」。
+    // 日文句子几乎都有平假名；只有片假名的多半是中文里夹的外来词。一个英文词四五个字母：字母除以 4 再比
+    const int kana = hira + kata, cjk = kana + han + hangul;
+    if (cjk > 0 && cjk * 4 >= latin) {
+        if (hangul >= 2 && hangul * 2 >= han + kana) return "ko";
+        if (hira >= 1 && kana * 2 >= han) return "ja";
+        if (hira == 0 && kata >= 1 && han * 3 <= kata) return "ja";
+        if (han >= 1) return "zh";
+    }
     if (hangul >= 2) return "ko";
     if (cyrillic > latin && cyrillic >= 3) return "ru";
     if (thai >= 3) return "th";
-    if (han > latin) return "zh";
     if (latin >= 1) return "latin";
     return "";
 }
@@ -168,6 +177,7 @@ KeyResult ImeCore::handleKey(const Key& k) {
     case Key::Enter:
         if (enter()) return KeyResult::Eaten;
         run_.clear();   // 回车发出去了：下一句重新算
+        lastWord_.clear();
         break;
     case Key::Tab:
         if (tabKey(k, result)) return result;
@@ -240,6 +250,11 @@ bool ImeCore::japaneseChar(const Key& k, KeyResult& result) {
     const bool wasComposing = composing();
     result = KeyResult::Eaten;
     bool letter = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    if (letter && k.shift && !k.caps && !k.click && !wasComposing && prefs.englishWords) {   // ⇧+字母开头：Hello、ABC 原样打，空格上屏
+        letters_ = toUtf8(ch);
+        render();
+        return true;
+    }
     if (letter && (k.shift || k.caps) && !wasComposing) {   // 大写字母直接打出来
         passThrough(toUtf8(ch));
         result = KeyResult::Pass;
@@ -301,6 +316,11 @@ KeyResult ImeCore::handleChar(const Key& k) {
     }
     // 字母：拼音
     if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')) {
+        if (k.shift && !k.caps && !k.click && !wasComposing && prefs.englishWords && (mode == InputMode::Hans || mode == InputMode::Hant)) {
+            letters_ = toUtf8(ch);   // ⇧+字母开头：Hello、ABC 原样打，空格上屏（和微软拼音一样）
+            render();
+            return KeyResult::Eaten;
+        }
         if ((k.shift || k.caps) && !wasComposing) {   // 大写字母直接打出来
             passThrough(toUtf8(ch));
             return KeyResult::Pass;
@@ -664,7 +684,14 @@ KeyResult ImeCore::hotkeyAction(const Key& k) {
     const size_t n = size_t(k.ch);
     std::string own;
     if (!had && reclaimSelection_) own = detectLanguage(reclaimText_);
-    else if (had && !sourceLang_.empty()) own = sourceLang_;
+    else {
+        // 0.9.19（用户 12-28）：刚上屏的这句 + 正在打的，按整段字认，不按现在的输入法
+        // （中文里换日文打了个ターコイズ，按 Alt+日文 不再说「已经是日文」；和 Mac 1.0.101 一样）
+        const std::string whole = (canReclaim() ? reclaimText_ : std::string()) + sentence_ + convText();
+        const std::string d = whole.empty() ? std::string() : detectLanguage(whole);
+        if (!d.empty() && d != "latin") own = d;
+        else if (had && !sourceLang_.empty()) own = sourceLang_;
+    }
     if (own.empty()) own = modeLanguage();
     // 0.7.7：键跟着语言走（TSF 把按的键换成第几个，hotkeyTargets 就是那张表）；n = 0 = 译成常用（双击 Ctrl）
     const std::string lang = n == 0 ? favoriteFor(own, true)
@@ -1302,8 +1329,9 @@ void ImeCore::update() {
             }
         }
     } else {
-        std::string context = picked_.empty() ? "" : picked_.back().word;
-        Suggestion s = engine_.suggest(pinyin_, 80, context);
+        // 前面刚上屏的词（同一次输入里先选的一段，或上一次打的词）也参考；猜下一个词时自己的习惯排前（12-18）
+        std::string context = picked_.empty() ? lastWord_ : picked_.back().word;
+        Suggestion s = engine_.suggest(pinyin_, 80, context, followers(context));
         tokens_ = std::move(s.tokens);
         display_ = std::move(s.display);
         candidates_ = std::move(s.candidates);
@@ -1319,6 +1347,8 @@ void ImeCore::update() {
             if (jaMode()) jaReadings_.insert(jaReadings_.begin() + std::min<size_t>(1 + i, jaReadings_.size()), jaReadings_.empty() ? "" : jaReadings_[0]);
         }
     }
+    if (prefs.englishWords && !pinyin_.empty() && picked_.empty() && (jaMode() || mode == InputMode::Hans || mode == InputMode::Hant))
+        mixInEnglish();
     // 打的字母原样也是一个候选（第一页最后一个）：型号、邮箱、英文词，点一下或按数字就原样上屏
     rawIndex_ = -1;
     if (!pinyin_.empty() && picked_.empty() && (jaMode() || mode == InputMode::Hans || mode == InputMode::Hant)) {
@@ -1340,10 +1370,75 @@ void ImeCore::update() {
     render();
 }
 
+bool ImeCore::isEnglishWord(const std::string& w) {
+    if (w.size() < 2) return false;
+    for (char c : w)
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) return false;
+    return true;
+}
+
+/// 规则（12-19 用户：拼音、日文里打 hello 就该跳出 hello）：
+/// - 正好是一个英文词（常用词表或自己打过）：排前面；再补以它开头的常用词（打 3 个字母起，而且要有元音：简拼 nh、wsm 全是辅音）
+/// - 字母整个拼得成拼音 / 假名（men、hello → へっお）：只给正好对上的英文词，排第三，不抢中文日文
+/// - 拼不成、正好是常用英文词、4 个字母以上（hello、there）：排第一（空格上屏它）；不然排第二
+void ImeCore::mixInEnglish() {
+    const WordList* list = wordList ? wordList(WordLang::English) : nullptr;
+    if (!list || pinyin_.find('\'') != std::string::npos) return;
+    std::string raw = rawLetters();
+    if (!isEnglishWord(raw)) return;
+    std::string low = raw;
+    for (auto& ch : low) ch = char(std::tolower((unsigned char)ch));
+    static const std::map<std::string, int> none;
+    const auto& mem = wordMemory && engine_.options.learn ? wordMemory->words("en") : none;
+    auto count = [&](const std::string& w) { auto it = mem.find(w); return it == mem.end() ? 0 : it->second; };
+    auto lower = [](std::string w) { for (auto& ch : w) ch = char(std::tolower((unsigned char)ch)); return w; };
+    const bool exact = list->contains(toU32(low)) || count(low) > 0;
+    const bool native = jaMode() ? (ja_.tail.empty() || ja_.tail == "n")
+                                 : (!tokens_.empty() && std::all_of(tokens_.begin(), tokens_.end(), [](const Token& t) { return t.isFull; }));
+    std::vector<std::string> words;
+    auto add = [&](const std::string& w) {
+        for (const auto& x : words) if (lower(x) == lower(w)) return;
+        for (const auto& c : candidates_) if (c.word == w) return;
+        words.push_back(w);
+    };
+    std::vector<std::u32string> comps = list->completions(toU32(low), 6);
+    if (exact) {
+        std::string w = low;   // 词表里的写法（iphone → iPhone）
+        for (const auto& c : comps) if (lower(fromU32(c)) == low) { w = fromU32(c); break; }
+        add(w);
+    }
+    if (!native && low.size() >= 3 && low.find_first_of("aeiou") != std::string::npos) {
+        std::vector<std::pair<int, std::string>> mine;   // 自己打过的更长的词，打得多的在前
+        for (const auto& [w, n] : mem)
+            if (w.size() > low.size() && w.compare(0, low.size(), low) == 0) mine.push_back({-n, w});
+        std::sort(mine.begin(), mine.end());
+        for (size_t i = 0; i < mine.size() && i < 3; i++) add(mine[i].second);
+        for (const auto& c : comps) if (c.size() > low.size()) add(fromU32(c));
+    }
+    if (native && words.size() > 1) words.resize(1);
+    if (words.size() > 3) words.resize(3);
+    if (words.empty()) return;
+    const int rank = list->rank(toU32(low));
+    const bool common = exact && !native && low.size() >= 4 && rank >= 0 && rank < 8000;
+    size_t at = native ? std::min<size_t>(2, candidates_.size()) : common ? 0 : std::min<size_t>(1, candidates_.size());
+    const int consumed = jaMode() ? int(ja_.reading().size()) : int(tokens_.size());
+    for (size_t i = 0; i < words.size(); i++) {
+        Candidate c;
+        c.word = words[i];
+        c.consumesAll = true;
+        c.consumed = consumed;
+        candidates_.insert(candidates_.begin() + at + i, c);
+        if (jaMode()) jaReadings_.insert(jaReadings_.begin() + std::min(at + i, jaReadings_.size()), "");
+    }
+}
+
 void ImeCore::pick(int index) {
     if (index < 0 || index >= int(candidates_.size())) return;
     Candidate c = candidates_[index];
-    if (index == rawIndex_ && !wordMode()) {   // 字母原样：不学、不转换
+    // 英文词（拼音、日文里夹着打的）：和字母原样一样不进拼音、日文词库，记成打过的英文词
+    const bool english = !wordMode() && picked_.empty() && isEnglishWord(c.word) && (jaMode() || mode == InputMode::Hans || mode == InputMode::Hant);
+    if (english && index != rawIndex_ && wordMemory && engine_.options.learn) wordMemory->learn(c.word, "en", false);
+    if ((index == rawIndex_ || english) && !wordMode()) {   // 字母原样：不学、不转换
         rawIndex_ = -1;
         ja_ = RomajiState();
         pinyin_.clear();
@@ -1385,7 +1480,10 @@ void ImeCore::pick(int index) {
         return;
     }
     if (picked_.empty()) groupInput_ = pinyin_;
-    if (!dry_ && !isEmojiCandidate(c.word)) engine_.learn(c);   // 表情不记（词、下一个词都不记）
+    if (!dry_ && !isEmojiCandidate(c.word)) {   // 表情不记（词、下一个词都不记）
+        engine_.learn(c);
+        learnNext(c.word);
+    }
     picked_.push_back(c);
     pinyin_ = c.consumesAll ? "" : engine_.remaining(pinyin_, c.consumed, tokens_);
     update();
@@ -1469,7 +1567,7 @@ std::string ImeCore::takeEverything(bool raw) {
         text += whole ? out(first.word) : rawPinyin();
     }
     if (deadKey_) text += toUtf8(deadKey_);   // 按了死键还没打字母：符号照显示的样子上屏
-    reset();
+    reset(true);                               // 上屏：刚选的词留着，下一个词接着猜
     ops_.clear();
     return text;
 }
@@ -1479,12 +1577,32 @@ void ImeCore::commitEverything(bool raw) {
     if (!text.empty()) commit(text);
 }
 
-void ImeCore::reset() {
+void ImeCore::learnNext(const std::string& word) {
+    if (!lastWord_.empty() && lastWord_.size() <= 90 && word.size() <= 90) {
+        if (next_.size() > 2000) next_.clear();   // 只在这次开着时记，够用就好
+        next_[lastWord_][word]++;
+    }
+    lastWord_ = word;
+}
+
+std::vector<std::string> ImeCore::followers(const std::string& prev) const {
+    auto it = next_.find(prev);
+    if (prev.empty() || it == next_.end()) return {};
+    std::vector<std::pair<std::string, int>> v(it->second.begin(), it->second.end());
+    std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+    std::vector<std::string> out;
+    for (size_t i = 0; i < v.size() && i < 20; i++) out.push_back(v[i].first);
+    return out;
+}
+
+void ImeCore::reset(bool keepLastWord) {
+    if (!keepLastWord) lastWord_.clear();
     if (busy_) { busy_ = false; requestId_++; }
     busyText_.clear();
     partial_.clear();
     errorMessage_.clear();
     pinyin_.clear();
+    letters_.clear();
     ja_ = RomajiState();
     jaSegments_.clear();
     word_.keys.clear();

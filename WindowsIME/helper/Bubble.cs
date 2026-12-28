@@ -516,6 +516,8 @@ internal static class MeaningCard
 {
     private const string Tag = "meaning";
     private static int latest, hidden;
+    /// 后台程序自己弹的（语音回复）：排在输入法送来的后面
+    public static int NextSeq => Math.Max(latest, hidden) + 1;
 
     public static async Task RunAsync(int seq, Rectangle at, Language native, string text, Language? from)
     {

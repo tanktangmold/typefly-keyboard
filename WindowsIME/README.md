@@ -1,4 +1,4 @@
-# 自由输入法 Typefly · Windows 版
+# 自由输入法 Typefly · Windows 版（开发中）
 
 方案：C++ 的 TSF 输入法 DLL（按键、拼音、候选条）+ 以后加的 C# 后台和设置程序（AI、润色、表情包、剪贴板、用量）。
 在 Mac 上用 mingw-w64 交叉编译（`brew install mingw-w64`），不需要 Windows 上装编译工具。

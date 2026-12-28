@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Typefly;
 
-/// 开发用：ChatGPT 订阅这条路能不能用服务端网页搜索（屏幕向导「帮我做」的查资料想在后台做）。只问一次
+/// 开发用：ChatGPT 订阅这条路能不能用服务端网页搜索（小飞「帮我做」的查资料想在后台做）。只问一次
 internal static class Probe
 {
     public static void WebSearch(string outFile)

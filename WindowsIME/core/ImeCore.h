@@ -138,7 +138,7 @@ public:
 
     /// 鼠标点到别处、换输入框等：正在打的字该变成什么（按第一个候选），并清空状态（翻译中途也一样：发中文）
     std::string takeEverything(bool raw = false);
-    void reset();
+    void reset(bool keepLastWord = false);   // 换输入框等从外面调：连刚上屏的词也忘掉
 
     /// 后台程序回话了（id 是 Request 的编号；过时的不理）
     void onResult(unsigned id, bool ok, const std::string& text);
@@ -197,6 +197,7 @@ public:
 
     std::vector<Op> takeOps() { std::vector<Op> o; o.swap(ops_); return o; }
     const PanelModel& panel() const { return panel_; }
+    static bool isEnglishWord(const std::string& w);   // 两个以上的英文字母（拼音、日文里夹着打的英文词）
     /// 没在打字、刚上屏了一句（还能拿回来翻译、润色）时，光标下的小按钮条；没有就 visible = false
     PanelModel idleBar() const;
     /// 选中了一段中文（还没按键）时的按钮条「译成日文」「润色」；选中外文不出（按 翻译键）
@@ -209,6 +210,11 @@ private:
     std::string pinyin_;
     std::string groupInput_;  // 这段拼音开始选词前的原样，退格时恢复
     std::vector<Candidate> picked_;
+    // 猜下一个词（12-18）：刚上屏的中文词（换输入框、回车清掉），和这次开着时自己打完一个词后接着打的词
+    std::string lastWord_;
+    std::unordered_map<std::string, std::unordered_map<std::string, int>> next_;
+    void learnNext(const std::string& word);
+    std::vector<std::string> followers(const std::string& prev) const;
     std::vector<Token> tokens_;
     std::string display_;
     std::vector<Candidate> candidates_;
@@ -321,6 +327,8 @@ private:
     bool moveHighlight(int step);
     bool turnPage(int step);
     void update();
+    /// 拼音、日文里夹着打的英文单词（hello、meeting），和 iPhone、Mac 同一套规则（KeyboardUI/EnglishWords.swift 的 MixedEnglish）
+    void mixInEnglish();
     void pick(int index);
     void finishGroup();
     void flushPinyin();

@@ -25,3 +25,26 @@ enum PhoneApp {
         }
     }()
 }
+
+/// 意见反馈（用户 12-19）：设置左栏的卡片、输入法菜单「意见反馈…」都打开一封写好收件人和版本信息的邮件。
+/// 不用服务器、不用第三方：用户在自己的邮件 App 里点发送
+enum FeedbackMail {
+    static let address = "tank.tang.mold@gmail.com"
+
+    static var details: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let region = Locale.current.region?.identifier ?? "?"
+        let country = Locale(identifier: "en").localizedString(forRegionCode: region) ?? region
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        return "Typefly Mac \(v) · \(country) (\(region)) · \(Locale.preferredLanguages.first ?? "?") · macOS \(os.majorVersion).\(os.minorVersion)"
+    }
+
+    static func open() {
+        var c = URLComponents()
+        c.scheme = "mailto"
+        c.path = address
+        c.queryItems = [URLQueryItem(name: "subject", value: "Typefly feedback (Mac) · \(Locale.current.region?.identifier ?? "?")"),
+                        URLQueryItem(name: "body", value: "\n\n— \(details)")]
+        if let url = c.url { NSWorkspace.shared.open(url) }
+    }
+}

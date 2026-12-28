@@ -74,7 +74,9 @@ public:
     std::string remaining(const std::string& input, int k, const std::vector<Token>& tokens) const;
     std::string display(const std::vector<Token>& tokens) const;
     /// previous：这次输入前刚上屏的词（空 = 没有）
-    Suggestion suggest(const std::string& input, int limit = 80, const std::string& previous = "");
+    /// followers：打完 previous 后自己常接着打的词，用来猜下一个词（同 Swift 版）
+    Suggestion suggest(const std::string& input, int limit = 80, const std::string& previous = "",
+                       const std::vector<std::string>& followers = {});
 
     void learn(const Candidate& c);
     void learnPhrase(const std::vector<Candidate>& parts);
@@ -159,8 +161,19 @@ private:
     void addEntry(const std::string& w, uint64_t key, uint8_t count, float score);
     int32_t findEntry(const std::string& w, uint64_t key) const;
     void restoreLearnedPhrases();
-    /// 选过的词排第一（规则和 KeyboardUI/PinyinEngine.swift 的 remembered() 一致）
-    std::vector<Candidate> remembered(const std::vector<Token>& tokens, const std::vector<Match>& start) const;
+    /// 选过的词（规则和 KeyboardUI/PinyinEngine.swift 的 remembered() 一致）：返回整个对上的（排第一），longerOut = 只打了开头的更长的词（排第 2～4 个）
+    std::vector<Candidate> remembered(const std::vector<Token>& tokens, const std::vector<Match>& start,
+                                      std::vector<Candidate>& longerOut) const;
+    /// 猜整个词：打的音节接着的、更长的常用词（同 Swift 版 guessLonger）
+    std::vector<Candidate> guessLonger(const std::vector<Token>& tokens, const std::vector<Match>& start,
+                                       const std::unordered_set<std::string>& top,
+                                       const std::unordered_set<std::string>& skip) const;
+    float guessFloor_ = 1e30f;
+    std::unordered_map<uint32_t, std::vector<int32_t>> byChar_;   // 首字 → 词条下标（猜下一个词用）
+    /// 猜下一个词：刚上屏 previous，接着打的拼音是下一个词的开头（同 Swift 版 guessNext）
+    std::vector<Candidate> guessNext(const std::vector<Token>& tokens, const std::string& previous,
+                                     const std::vector<std::string>& followers,
+                                     const std::unordered_set<std::string>& skip) const;   // 猜整个词的最低分（词库里出现 500 次）
 };
 
 /// UTF-8 字符数（中文一个字算一个）

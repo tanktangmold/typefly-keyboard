@@ -36,6 +36,7 @@ SRC=(
   $ROOT/Shared/ChatGPT.swift
   $ROOT/Shared/Translator.swift
   $ROOT/Shared/WritingStyle.swift
+  $ROOT/Shared/MyTerms.swift
   $ROOT/Shared/Stickers.swift
   $ROOT/Shared/SVGDrawing.swift
   $ROOT/Shared/MyPhotos.swift
@@ -97,6 +98,23 @@ cp SettingsApp/Info.plist "$SAPP/Contents/"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" -c "Set :CFBundleVersion $BUILD_NUMBER" "$SAPP/Contents/Info.plist"
 cp -R SettingsApp/Resources/ "$SAPP/Contents/Resources/"
 cp $OUT/icon/Assets.car $OUT/icon/AppIcon.icns "$SAPP/Contents/Resources/"
+# 小飞（Typefly Desk）：1.0.103 起和输入法一起装（用户 12-29）。还是单独的 App（录屏、辅助功能权限只给它，输入法本身看不到屏幕）。
+# 代码只有一份：typefly-desk 仓库（这台电脑上 typefly-desk-speed/mac），单独版也从它编；旧的 MacIME/Guide 副本已删。
+# Info.plist 加 TypeflyBundled：小飞只用输入法接好的 AI，不再自己接一次（HostAI.bundled）
+DESK_SRC=${DESK_SRC:-$ROOT/typefly-desk-speed/mac}
+DAPP="$OUT/Typefly Desk.app"
+zsh "$DESK_SRC/build.sh" >/dev/null
+rm -rf "$DAPP"
+ditto "$DESK_SRC/build/Typefly Desk.app" "$DAPP"
+/usr/libexec/PlistBuddy -c "Add :TypeflyBundled bool true" "$DAPP/Contents/Info.plist"
+# 用 Developer ID 签：这台 Mac 上给过公开版小飞的录屏、辅助功能权限，换成开发签名系统就不认了
+DID=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application: .*XQQX5HZGFX/{print $2; exit}')
+codesign --force --options runtime --entitlements "$DESK_SRC/release.entitlements" --sign "${DID:-${ID:--}}" --timestamp=none "$DAPP"
+echo "built $DAPP ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$DAPP/Contents/Info.plist"))"
+if [[ "$1" == "--release" ]]; then
+  mkdir -p "$SAPP/Contents/Library/Desk"
+  ditto "$DAPP" "$SAPP/Contents/Library/Desk/Typefly Desk.app"
+fi
 if [[ "$1" == "--release" ]]; then
   # 安装包：设置 App 里带着输入法，点开时装进 ~/Library/Input Methods（SettingsApp/main.swift）
   mkdir -p "$SAPP/Contents/Library/InputMethods"
@@ -116,9 +134,19 @@ if [[ "$1" == "--install" ]]; then
   rm -rf "$HOME/Applications/Typefly Keyboard Settings.app"
   ditto "$SAPP" "$HOME/Applications/Typefly Keyboard Settings.app"
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$HOME/Applications/Typefly Keyboard Settings.app" 2>/dev/null || true
+  # 小飞：装在原来的位置（/Applications 或 ~/Applications），没装过放 ~/Applications；换好在后台打开
+  DDEST="$HOME/Applications/Typefly Desk.app"
+  [[ -d "/Applications/Typefly Desk.app" ]] && DDEST="/Applications/Typefly Desk.app"
+  pkill -x TypeflyGuide 2>/dev/null || true
+  sleep 0.5
+  rm -rf "$DDEST"
+  ditto "$DAPP" "$DDEST"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DDEST" 2>/dev/null || true
+  open -g "$DDEST" --args --background
+  echo "installed $DDEST"
   echo $VERSION > VERSION
   echo "installed $DEST — 版本 $VERSION（输入法菜单最下面、设置面板标题旁应显示这个号）"
 fi
 # 只留装好的那份登记在系统里：build、release 里的副本注销掉。副本多了，系统设置的权限列表里会出现好几个名字差不多的，开错一个就不生效（12-18）
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-find "$PWD/$OUT" "$PWD/release" -name "Typefly*.app" -prune 2>/dev/null | while read -r a; do $LSREG -u "$a" >/dev/null 2>&1 || true; done
+find "$PWD/$OUT" "$PWD/release" "${DESK_SRC:A}/build" -name "Typefly*.app" -prune 2>/dev/null | while read -r a; do $LSREG -u "$a" >/dev/null 2>&1 || true; done

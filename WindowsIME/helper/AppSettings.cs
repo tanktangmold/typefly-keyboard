@@ -570,6 +570,13 @@ internal static class ImePrefs
         }
     }
 
+    /// 0.9.16 我的词和术语（MyTerms.cs）：一行一条，存的时候整理
+    public static string MyTermsText
+    {
+        get => Get("MyTerms") as string ?? "";
+        set => Set("MyTerms", MyTerms.Clean(value), RegistryValueKind.String);
+    }
+
     /// 「自定义」：用户自己贴的几段话（只在这台电脑上；不自动学打过的字）
     public static List<string> MyStyleSamples
     {

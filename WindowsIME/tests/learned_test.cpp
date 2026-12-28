@@ -30,13 +30,27 @@ int main(int argc, char** argv) {
     std::string shu0 = first(e, "shu"), s0 = first(e, "s"), shui0 = first(e, "shui");
     check("before: shui first is not 税务", shui0 == "税务" ? "税务" : "other", "other");
     check("pick 税务 from shuiwu", pick(e, "shuiwu", "税务") ? "yes" : "no", "yes");
-    check("shui -> 税务 first", first(e, "shui"), "税务");
+    // 只打了开头：选过的更长的词不占第一位，排第二（用户 12-18）
+    check("shui first unchanged", first(e, "shui"), shui0);
+    check("shui -> 税务 second", first(e, "shui", 1), "税务");
     check("sw -> 税务 first", first(e, "sw"), "税务");
     check("shuiw -> 税务 first", first(e, "shuiw"), "税务");
     check("shu unchanged", first(e, "shu"), shu0);
     check("s unchanged", first(e, "s"), s0);
     auto c = e.suggest("shui").candidates;
-    check("shui 税务 consumes all", c.empty() ? "" : (c[0].consumesAll ? "yes" : "no"), "yes");
+    check("shui 税务 consumes all", c.size() < 2 ? "" : (c[1].consumesAll ? "yes" : "no"), "yes");
+    // 我想你：打 wo 第一个还是原来的，我想你在第 2～4 个；打全了才第一
+    std::string wo0 = first(e, "wo");
+    Candidate w1, w2, w3;
+    for (const auto& x : e.suggest("wo", 300).candidates) if (x.word == "我") { w1 = x; break; }
+    for (const auto& x : e.suggest("xiang", 300).candidates) if (x.word == "想") { w2 = x; break; }
+    for (const auto& x : e.suggest("ni", 300).candidates) if (x.word == "你") { w3 = x; break; }
+    e.learnPhrase({w1, w2, w3});
+    check("wo first unchanged", first(e, "wo"), wo0);
+    check("wo -> 我想你 second", first(e, "wo", 1), "我想你");
+    check("woxiang -> 我想你 not first", first(e, "woxiang") == "我想你" ? "first" : "ok", "ok");
+    check("woxiangni -> 我想你 first", first(e, "woxiangni"), "我想你");
+    check("wxn -> 我想你 first", first(e, "wxn"), "我想你");
     check("pick 水 from shui", pick(e, "shui", "水") ? "yes" : "no", "yes");
     check("shui -> 水 first after", first(e, "shui"), "水");
     check("shui -> 税务 second", first(e, "shui", 1), "税务");

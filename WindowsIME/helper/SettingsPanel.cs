@@ -707,6 +707,23 @@ internal sealed class SettingsPanel : Form
         stack.Add(styleCard);
         BuildStyles();
         stack.Add(new Caption(L.T("看例子挑一种口气。润色时如果刚选中、拷贝过对方的话，会一起看，按场合写：闲聊就轻松，客户催货就先客气安抚、再把问的每一点答到，没有的信息用【】留给你填"), false));
+        // 0.9.16 我的词和术语（和 iPhone、Mac 同一套，MyTerms.cs）
+        stack.Add(new Caption(L.T("我的词和术语"), true));
+        var terms = new Card();
+        stack.Add(terms);
+        var termsBox = new NoteBox(ImePrefs.MyTermsText.Replace("\n", "\r\n"), this.Px(110));
+        termsBox.Changed += t => ImePrefs.MyTermsText = t;
+        terms.Add(termsBox);
+        terms.Add(new ActionRow(L.T("导出…"), () =>
+        {
+            var list = MyTerms.All;
+            if (list.Count == 0) return;
+            using var dlg = new SaveFileDialog { FileName = "Typefly-my-terms.txt", Filter = "Text (*.txt)|*.txt" };
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try { File.WriteAllText(dlg.FileName, MyTerms.ExportText(list), new System.Text.UTF8Encoding(true)); Log.Write($"我的词和术语：导出 {list.Count} 条"); }
+            catch (Exception e) { Log.Write($"我的词和术语：导出失败（{e.GetType().Name}）"); }
+        }));
+        stack.Add(new Caption(L.T("一行一条，例如「报关 = 通関」「Typefly」。「词 = 译法」：翻译时一律这样译；只写词：原样保留、不翻。按住说话认错了（同音字、大小写）也按它改回来。只存在这台电脑上，翻译、润色时只带用得上的几条给 AI"), false));
         var pk = new Card();
         stack.Add(pk);
         polishRow = pk.Add(new HotkeyRow(L.T("润色（按上面的说话风格）"), () => ImePrefs.HotkeyText(ImePrefs.Hotkeys[9]), k => SetHotkey(9, k)));
@@ -810,9 +827,12 @@ internal sealed class SettingsPanel : Form
         var help = new Card();
         stack.Add(help);
         help.Add(new ActionRow(L.T("使用方法"), () => { HidePanel(); Help.Show(); }));
-        help.Add(new ActionRow(L.T("找不到在哪？（屏幕向导）"), () => { HidePanel(); Extensions.OpenGuide(); }));
+        help.Add(new ActionRow(L.T("打开小飞（Typefly Desk）"), () => { HidePanel(); Extensions.OpenGuide(); }));
         help.Add(new ActionRow(L.T("一键修复"), AskRepair));
+        help.Add(new ActionRow(L.T("意见反馈"), () => Feedback.Open("设置")));
         stack.Add(new Caption(L.T("快捷键不灵、卡片位置不对、升级后有奇怪的问题时用：快捷键回到默认（Alt+数字、Alt+`），删掉旧版本留下的设置，重启后台程序。不动常用词、AI 设置和 Key、输入语言开关、用量记录。"), false));
+
+        stack.Add(new Caption(L.T("有想法、觉得哪里不好用，直接告诉我们。我们会加进更新清单，Typefly 会一直更新。"), false));
 
         stack.Add(new Caption(L.T("通用"), true));
         var input = new Card();

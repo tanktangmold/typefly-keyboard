@@ -249,6 +249,11 @@
   "ja": "「{0}」が管理者として開いているため、その中では翻訳キーを受け取れません：閉じて普通に開き直してください（「管理者として実行」は選ばない）",
   "zh-Hant": "「{0}」用系統管理員身分開著，翻譯鍵在裡面攔不到：關掉它再正常打開（不要選「以系統管理員身分執行」）"
  },
+ "一行一条，例如「报关 = 通関」「Typefly」。「词 = 译法」：翻译时一律这样译；只写词：原样保留、不翻。按住说话认错了（同音字、大小写）也按它改回来。只存在这台电脑上，翻译、润色时只带用得上的几条给 AI": {
+  "en": "One per line, e.g. “lead time = 納期”, “Typefly”. “term = translation” is always translated that way; a term alone is kept as is. Hold-to-talk mistakes (sound-alikes, capitals) are fixed back to it. Stored only on this PC; translating or polishing sends only the terms a message needs to the AI",
+  "ja": "1 行に 1 件（例：「納期 = lead time」「Typefly」）。「用語 = 訳し方」はいつもその訳に、用語だけならそのまま残します。押して話す時の聞き間違い（同音・大文字小文字）もこれに直します。このパソコンにだけ保存され、翻訳・推敲では関係する用語だけを AI に送ります",
+  "zh-Hant": "一行一條，例如「報關 = 通関」「Typefly」。「詞 = 譯法」：翻譯時一律這樣譯；只寫詞：原樣保留、不翻。按住說話認錯了（同音字、大小寫）也按它改回來。只存在這台電腦上，翻譯、潤飾時只帶用得上的幾條給 AI"
+ },
  "一键修复": {
   "en": "One-click repair",
   "ja": "ワンクリック修復",
@@ -604,20 +609,20 @@
   "ja": "海外の取引先に：数量・日付・価格を明確に、貿易の定番用語で",
   "zh-Hant": "對海外客戶：數量、日期、價格說清楚，用外貿常用詞"
  },
+ "导出…": {
+  "en": "Export…",
+  "ja": "書き出す…",
+  "zh-Hant": "匯出…"
+ },
  "小": {
   "en": "Small",
   "ja": "小",
   "zh-Hant": "小"
  },
- "屏幕向导是自由输入法 Typefly的扩展，要另外装：解压 Typefly-Guide-Windows 压缩包，双击里面的「安装屏幕向导.cmd」。": {
-  "en": "The Screen Guide is a Typefly extension installed separately: unzip Typefly-Guide-Windows and double-click “安装屏幕向导.cmd” inside.",
-  "ja": "画面ガイドは Typefly の拡張機能で、別にインストールします：Typefly-Guide-Windows の zip を展開し、中の「安装屏幕向导.cmd」をダブルクリックしてください。",
-  "zh-Hant": "螢幕嚮導是自由輸入法 Typefly的擴充功能，要另外安裝：解壓縮 Typefly-Guide-Windows 壓縮檔，按兩下裡面的「安装屏幕向导.cmd」。"
- },
- "屏幕向导还没装": {
-  "en": "The Screen Guide isn't installed",
-  "ja": "画面ガイドはまだインストールされていません",
-  "zh-Hant": "螢幕嚮導還沒安裝"
+ "小飞没装好": {
+  "en": "Xiaofei isn't installed",
+  "ja": "小飛がインストールされていません",
+  "zh-Hant": "小飛沒裝好"
  },
  "工作、商务：正式专业，称呼用「您」": {
   "en": "Work and business: formal and professional",
@@ -690,9 +695,9 @@
   "zh-Hant": "說明"
  },
  "帮助与修复": {
-  "en": "Help & repair",
+  "en": "Help & Repair",
   "ja": "ヘルプと修復",
-  "zh-Hant": "幫助與修復"
+  "zh-Hant": "說明與修復"
  },
  "快捷键": {
   "en": "Shortcuts",
@@ -704,6 +709,16 @@
   "ja": "ショートカットが効かない、カードの位置がおかしい、更新後に変なときに：ショートカットを既定（Alt+数字、Alt+`）に戻し、古いバージョンの設定を消して、バックグラウンドのアプリを再起動します。よく使う語、AI 設定とキー、入力言語のスイッチ、使用記録はそのままです。",
   "zh-Hant": "快捷鍵不靈、卡片位置不對、升級後有奇怪的問題時用：快捷鍵回到預設（Alt+數字、Alt+`），刪掉舊版本留下的設定，重新啟動背景程式。不動常用詞、AI 設定和 Key、輸入語言開關、用量紀錄。"
  },
+ "意见反馈": {
+  "en": "Feedback",
+  "ja": "ご意見・ご要望",
+  "zh-Hant": "意見回饋"
+ },
+ "意见反馈…": {
+  "en": "Send Feedback…",
+  "ja": "ご意見・ご要望…",
+  "zh-Hant": "意見回饋…"
+ },
  "我们合并修改后的拼音词库按 CC BY-SA 4.0 提供。": {
   "en": "Our merged and modified pinyin dictionary is offered under CC BY-SA 4.0.",
   "ja": "統合・加工したピンイン辞書は CC BY-SA 4.0 で提供します。",
@@ -713,6 +728,11 @@
   "en": "Our filtered lists are likewise offered under CC BY-SA 4.0.",
   "ja": "絞り込んだリストも同じく CC BY-SA 4.0 で提供します。",
   "zh-Hant": "我們篩選後的詞表同樣按 CC BY-SA 4.0 提供。"
+ },
+ "我的词和术语": {
+  "en": "My Words & Terms",
+  "ja": "マイ単語・用語",
+  "zh-Hant": "我的詞和術語"
  },
  "截不了屏幕：{0}": {
   "en": "Couldn't capture the screen: {0}",
@@ -774,6 +794,11 @@
   "ja": "オンにするとキーが割り当てられます",
   "zh-Hant": "打開後自動分鍵"
  },
+ "打开小飞（Typefly Desk）": {
+  "en": "Open Typefly Desk",
+  "ja": "Typefly Desk を開く",
+  "zh-Hant": "打開小飛（Typefly Desk）"
+ },
  "打开语言和区域设置": {
   "en": "Open Language & region settings",
   "ja": "「言語と地域」の設定を開く",
@@ -788,11 +813,6 @@
   "en": "While typing English, words appear below; Space inserts and fixes typos. Turn off to type letters directly, like the system English keyboard. Letters after digits, @ or a dot (accounts, emails) are always typed as is, and password boxes never show suggestions.",
   "ja": "英語を入力すると下に単語が出て、スペースで確定、つづりの間違いも直します。オフにすると、システムの英語キーボードと同じく文字をそのまま入力します。数字・@・ドットの後の文字（アカウント、メール）は常にそのまま入力され、パスワード欄では候補を出しません。",
   "zh-Hant": "打英文時下面出單字，空格上屏，拼錯了幫你改。關掉後字母直接打出去，和系統英文鍵盤一樣。數字、@、點後面的字母（帳號、郵件）總是原樣打，密碼框裡不出聯想"
- },
- "找不到在哪？（屏幕向导）": {
-  "en": "Can't find it? (Screen Guide)",
-  "ja": "見つからない？（画面ガイド）",
-  "zh-Hant": "找不到在哪？（螢幕嚮導）"
  },
  "把 AI 写好的外文再翻回母语给你看（不上屏），发之前一眼看出它说了什么、语气对不对。每次多用一次 AI": {
   "en": "Translates the AI-written text back into your language (not typed in), so before sending you can see at a glance what it says and whether the tone is right. Uses one more AI request each time.",
@@ -949,6 +969,11 @@
   "ja": "いちばん丁重な言い方：尊敬語・謙譲語を使い、お願いの前にクッション言葉を添えます",
   "zh-Hant": "最客氣的說法：日文用尊敬語、謙讓語，請求前先墊一句客氣話"
  },
+ "有想法、觉得哪里不好用，直接告诉我们。我们会加进更新清单，Typefly 会一直更新。": {
+  "en": "Ideas, or something that doesn't work well? Tell us. We add it to our update list, and Typefly keeps getting updates.",
+  "ja": "アイデアや使いにくいところがあれば教えてください。アップデート予定に加えます。Typefly はこれからも更新を続けます。",
+  "zh-Hant": "有想法、覺得哪裡不好用，直接告訴我們。我們會加進更新清單，Typefly 會一直更新。"
+ },
  "服务商": {
   "en": "Provider",
   "ja": "事業者",
@@ -1008,6 +1033,11 @@
   "en": "Making {0} stickers: “{1}”…",
   "ja": "{0}のスタンプを作成中：「{1}」…",
   "zh-Hant": "正在做{0}貼圖：「{1}」…"
+ },
+ "正在写回复…": {
+  "en": "Writing the reply…",
+  "ja": "返信を作成中…",
+  "zh-Hant": "正在寫回覆…"
  },
  "正在听 · {0}": {
   "en": "Listening · {0}",
@@ -1634,6 +1664,11 @@
   "ja": "この文の意味",
   "zh-Hant": "這句的意思"
  },
+ "这台电脑没有设置邮件程序。邮箱地址已拷贝，请发到 {0}": {
+  "en": "No email app is set up on this PC. The address was copied; please write to {0}",
+  "ja": "このパソコンにはメールアプリが設定されていません。アドレスをコピーしました。{0} 宛てに送ってください",
+  "zh-Hant": "這台電腦沒有設定郵件程式。郵箱地址已拷貝，請寄到 {0}"
+ },
  "这台电脑的键盘布局里右 Alt 用来打特殊字母（AltGr），按住说话用不了它：在设置 › 语音输入 里把按住说话的键换成别的键（比如右 Ctrl）": {
   "en": "On this PC's keyboard layout Right Alt types special letters (AltGr), so hold-to-talk can't use it: in Settings › Voice input, change the hold-to-talk key (for example to Right Ctrl)",
   "ja": "この PC のキーボード配列では右 Alt が特殊文字（AltGr）用のため、押して話すに使えません。設定 › 音声入力 で押して話すキーを別のキー（例：右 Ctrl）に変えてください",
@@ -1673,6 +1708,11 @@
   "en": "um can the goods ship tomorrow the customer keeps chasing me",
   "ja": "あの 商品って明日発送できる？お客さんにめっちゃ急かされてて",
   "zh-Hant": "那個貨明天能發嗎 客戶催的很急"
+ },
+ "重新运行一次 Typefly 安装程序就会装上小飞。": {
+  "en": "Run the Typefly installer again to install Xiaofei.",
+  "ja": "Typefly のインストーラーをもう一度実行すると小飛が入ります。",
+  "zh-Hant": "重新執行一次 Typefly 安裝程式就會裝上小飛。"
  },
  "钉在屏幕上": {
   "en": "Pin to screen",

@@ -6,39 +6,54 @@ using Microsoft.Win32;
 
 namespace Typefly;
 
-/// 扩展：用户自己另外装的功能，装在输入法外面（第一个是「屏幕向导」TypeflyGuide.exe，见 WindowsIME/guide）。
-/// 扩展不碰 AI 账号：要问 AI 时通过管道发 look 请求，这里用输入法设置里接好的 AI 服务去问，把回答（JSON）交回去。
+/// 小飞（Typefly Desk，TypeflyGuide.exe）：0.9.21 起和输入法一起装（安装文件夹的 guide\），还是单独的程序（看屏幕、点按钮的权限只在它那里）。
+/// 小飞不碰 AI 账号：要问 AI 时通过管道发 look 请求，这里用输入法设置里接好的 AI 服务去问，把回答（JSON）交回去。
 /// 截图只经过这里转给 AI 服务，不保存、不记日志。
 internal static class Extensions
 {
     private static AppSettings S => AppSettings.Shared;
 
-    /// 屏幕向导装在哪：安装屏幕向导.cmd 写在 HKCU\Software\Typefly\Guide 的 Path；没写就看默认位置
+    /// 小飞装在哪：0.9.21 起和输入法一起装在安装文件夹的 guide\ 里；再看单独装的 Typefly Desk（它写在 HKCU\Software\Typefly\Guide 的 Path）
     public static string? GuidePath()
     {
+        var bundled = Path.Combine(AppContext.BaseDirectory, "guide", "TypeflyGuide.exe");
+        if (File.Exists(bundled)) return bundled;
         try
         {
             using var k = Registry.CurrentUser.OpenSubKey(@"Software\Typefly\Guide");
             if (k?.GetValue("Path") is string p && File.Exists(p)) return p;
         }
         catch { }
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                "Programs", "Typefly", "Guide", "TypeflyGuide.exe");
-        return File.Exists(path) ? path : null;
+        return null;
     }
 
-    /// 输入法菜单里的「找不到在哪？（屏幕向导）」：装了就打开提问框，没装就说怎么装
+    /// 后台程序启动时把小飞也在后台打开（等双击 Ctrl、「呼叫小飞」）：小飞设置里关了「开机打开」（Autostart = 0）就不开
+    public static void StartGuideInBackground()
+    {
+        try
+        {
+            var exe = GuidePath();
+            if (exe == null) return;
+            using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Typefly\Guide"))
+                if (k?.GetValue("Autostart") is int a && a == 0) return;
+            if (Process.GetProcessesByName("TypeflyGuide").Length > 0) return;
+            Process.Start(new ProcessStartInfo(exe, "--background") { UseShellExecute = false });
+            Log.Write("小飞在后台打开了");
+        }
+        catch (Exception e) { Log.Write($"打开小飞失败：{e.Message}"); }
+    }
+
+    /// 输入法菜单、设置里的「小飞」：打开提问框
     public static void OpenGuide()
     {
         var exe = GuidePath();
         if (exe == null)
         {
-            Bubble.Show(L.T("屏幕向导还没装"),
-                L.T("屏幕向导是自由输入法 Typefly的扩展，要另外装：解压 Typefly-Guide-Windows 压缩包，双击里面的「安装屏幕向导.cmd」。"), Caret.Last, 12);
+            Bubble.Show(L.T("小飞没装好"), L.T("重新运行一次 Typefly 安装程序就会装上小飞。"), Caret.Last, 12);
             return;
         }
         try { Process.Start(new ProcessStartInfo(exe, "--ask") { UseShellExecute = false }); }
-        catch (Exception e) { Log.Write($"打开屏幕向导失败：{e.Message}"); }
+        catch (Exception e) { Log.Write($"打开小飞失败：{e.Message}"); }
     }
 
     /// look：{system, user, image（base64 JPEG）, schema} → AI 回答的 JSON 对象

@@ -26,7 +26,7 @@ final class SelectionShortcut {
     private var heldUp: CGEvent?
     private var heldSerial = 0
 
-    // 双击 Control（和屏幕向导 DoubleControl 同一套数：一下 ≤0.3 秒，间隔 ≤0.35 秒，中间没按别的、没点鼠标、没按着 ⇧⌥⌘）
+    // 双击 Control（和小飞 DoubleControl 同一套数：一下 ≤0.3 秒，间隔 ≤0.35 秒，中间没按别的、没点鼠标、没按着 ⇧⌥⌘）
     private var ctrlDownAt: TimeInterval = 0
     private var ctrlFirstUpAt: TimeInterval = 0
     private var ctrlIsDown = false

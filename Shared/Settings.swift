@@ -454,7 +454,7 @@ final class SettingsStore {
     var learnWords: Bool { get { flag("learnWords", true) } set { d.set(newValue, forKey: "learnWords") } }
     /// 打字时按键轻震
     var keyHaptics: Bool { get { flag("keyHaptics", true) } set { d.set(newValue, forKey: "keyHaptics") } }
-    /// 键盘皮肤：system / typewriter / mahjong / jelly（KeyboardSkin 的 rawValue）
+    /// 键盘皮肤：system / typewriter / mahjong / jelly / retro（KeyboardSkin 的 rawValue）
     var keyboardSkin: String { get { d.string(forKey: "keyboardSkin") ?? "system" } set { d.set(newValue, forKey: "keyboardSkin") } }
     /// 键盘背景：skin（跟皮肤）/ color / photo / transparent
     var keyboardBackdrop: String { get { d.string(forKey: "keyboardBackdrop") ?? "skin" } set { d.set(newValue, forKey: "keyboardBackdrop") } }

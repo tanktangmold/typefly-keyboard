@@ -1,13 +1,13 @@
 import AppKit
 import Security
 
-// MARK: - Typefly 的扩展
+// MARK: - 小飞（Typefly Desk）
 //
-// 扩展是单独安装的小 App，输入法本身不带，想用的人自己装（放进「应用程序」文件夹）。现在只有一个：
-// 「屏幕向导」（com.tank.Typefly.Guide，代码在 MacIME/Guide）：找不到某个设置在哪时双击 Control 问一句，屏幕上圈出要点的地方。
+// 1.0.103 起小飞和输入法一起装（用户 12-29：「把 Typefly Desk 的功能和输入法合并」），还是单独的 App：
+// com.tank.Typefly.Guide，代码在 typefly-desk 仓库（这台电脑上 typefly-desk-speed/mac），build.sh 一起编、一起装。
 // 输入法这边只做三件事：
-// 1. 加载：输入法启动时把装好的扩展在后台打开（不出窗口），扩展的快捷键才能在任何 App 里用；
-// 2. 入口：菜单栏输入法图标里的「找不到在哪？」，没装时点了看说明；
+// 1. 加载：输入法启动时把小飞在后台打开（不出窗口），双击 Control、「呼叫小飞」才能在任何 App 里用；
+// 2. 入口：菜单栏输入法图标里的「小飞…」；
 // 3. 替扩展问 AI（Typefly --ext-ai）：AI 服务的登录凭证只在输入法的钥匙串里，扩展拿不到。
 // 录屏之类的权限只给扩展，输入法本身看不到屏幕。
 
@@ -15,7 +15,7 @@ enum Extensions {
     static let guideID = "com.tank.Typefly.Guide"
     private static let guideAsk = URL(string: "typefly-guide://ask")!
 
-    /// 装好的屏幕向导（系统认得的位置，一般在「应用程序」或「~/应用程序」）
+    /// 装好的小飞（系统认得的位置，一般在「应用程序」或「~/应用程序」）
     static var guideApp: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: guideID) }
 
     /// 输入法启动时：扩展装了、还没在运行，就在后台打开
@@ -31,7 +31,7 @@ enum Extensions {
         }
     }
 
-    /// 菜单里的「找不到在哪？」：打开屏幕向导的提问框；没装返回 false
+    /// 菜单里的「小飞…」：打开小飞的提问框；没装返回 false
     static func openGuide() -> Bool {
         guard guideApp != nil else { return false }
         NSWorkspace.shared.open(guideAsk)
@@ -117,7 +117,7 @@ enum Extensions {
         while finished.wait(timeout: .now()) != .success { RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01)) }
     }
 
-    /// 启动这个进程的是不是屏幕向导：和输入法同一个开发者（Team ID）签名，标识是 com.tank.Typefly.Guide
+    /// 启动这个进程的是不是小飞：和输入法同一个开发者（Team ID）签名，标识是 com.tank.Typefly.Guide
     private static func callerIsExtension() -> Bool {
         guard let team = teamID() else { return false }
         var parent: SecCode?

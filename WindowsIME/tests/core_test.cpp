@@ -114,6 +114,15 @@ int main(int argc, char** argv) {
     if (!engine.load(argv[1], argv[2])) return 1;
     ImeCore core(engine);
     current = &core;
+    // 0.9.19：混着写的按占多少认（用户 12-28：中文里夹几个日文词，按 Alt+日文 说「已经是日文」）
+    for (auto [text, want] : {std::pair<const char*, const char*>
+            {"明天给您发2件ターコイズ，颜色请确认一下", "zh"}, {"这款的カラーバリエーション有三种，我们都有现货", "zh"},
+            {"这个PO的lead time能不能push一下", "zh"}, {"我觉得这个design还可以，但是price太高了", "zh"},
+            {"明日ターコイズを2つ送ります", "ja"}, {"明日のmeetingは中止です", "ja"},
+            {"了解しました。よろしくお願いします", "ja"}, {"Please check the contract", "latin"}}) {
+        std::string got = detectLanguage(text);
+        check0((std::string("mixed language: ") + text).c_str(), got == want, got);
+    }
     type(core, "nihao "); expect("space picks first", "你好");
     // 新的完整拼音词库：新词
     for (auto [py, want] : {std::pair<const char*, const char*>{"xianyanbao", "显眼包"}, {"hongmeng", "鸿蒙"}, {"dazi", "搭子"}}) {
@@ -122,6 +131,20 @@ int main(int argc, char** argv) {
         bool ok = std::find(it.begin(), it.end(), want) != it.end();
         std::printf("%s pinyin dictionary: %s [%s]\n", ok ? "ok  " : "FAIL", py, it.empty() ? "" : it[0].c_str());
         if (!ok) failures++;
+        core.reset(); core.takeOps(); doc.clear(); composition.clear();
+    }
+    // 猜下一个词（12-18）：上屏「打开」后接着打 chuang，第一个照旧，窗户 在第 2～4 个
+    type(core, "dakai ");
+    type(core, "chuang");
+    {
+        const auto& it = core.panel().items;
+        auto w = std::find(it.begin(), it.end(), std::string("窗户"));
+        bool ok = !it.empty() && it[0] == "床" && w != it.end() && w - it.begin() >= 1 && w - it.begin() <= 3;
+        check0("next word: 打开 + chuang -> 窗户 at 2-4", ok, it.size() > 3 ? it[0] + " " + it[1] + " " + it[2] + " " + it[3] : "");
+        core.reset(); core.takeOps(); doc.clear(); composition.clear();
+        type(core, "chuang");   // 换了输入框（reset）：不再猜
+        const auto& it2 = core.panel().items;
+        check0("next word: forgotten after reset", std::find(it2.begin(), it2.begin() + std::min<size_t>(4, it2.size()), std::string("窗户")) == it2.begin() + std::min<size_t>(4, it2.size()), it2.empty() ? "" : it2[0]);
         core.reset(); core.takeOps(); doc.clear(); composition.clear();
     }
     type(core, "nihao"); expect("composing shows pinyin", "", "ni'hao");
@@ -139,7 +162,8 @@ int main(int argc, char** argv) {
     type(core, "nihao@"); expect("other char after pinyin", "你好@");
     type(core, "mingtian"); { std::string second = core.panel().items[1]; run(core, kind(Key::Right), "right"); run(core, kind(Key::Space), "space");
     expect("arrow + space picks 2nd", "", second + "tian"); }
-    { Key k = ch('N', true); run(core, k, "N"); } expect("shift letter passes", "N");
+    // 0.9.15 起 ⇧+字母开头 = 字母原样打（Hello、ABC，和微软拼音一样），回车上屏
+    { Key k = ch('N', true); run(core, k, "N"); } type(core, "\n"); expect("shift letter starts letters", "N");
     type(core, "ming'tian "); expect("apostrophe", "明天");
     type(core, "xian\b "); expect("backspace in pinyin", "xia" == std::string("xia") ? doc : "");
     // Shift 单按：切英文，再打字直接给 App
@@ -153,7 +177,10 @@ int main(int argc, char** argv) {
     expect("toggle while composing commits raw", "ni");
     core.toggleEnglish(); core.takeOps();
     type(core, "women"); std::string third = core.panel().items.size() > 2 ? core.panel().items[2] : "";
-    type(core, "3"); expect("digit picks 3rd", "", third + "men");
+    // 第 3 个可能是猜的整个词（我们一起，选了整串用掉、上屏），也可能只用掉前一段（接着打 men）
+    type(core, "3");
+    check0("digit picks 3rd", !third.empty() && (doc + composition).rfind(third, 0) == 0, doc + "|" + composition);
+    doc.clear(); composition.clear(); core.reset(); core.takeOps(); core.clearRun();
     type(core, "zhongguoren"); std::string text = core.takeEverything(); 
     std::printf("%s takeEverything -> %s\n", text == "中国人" ? "ok  " : "FAIL", text.c_str()); if (text != "中国人") failures++;
     core.reset(); core.takeOps(); doc.clear(); composition.clear(); core.clearRun();
@@ -461,8 +488,13 @@ int main(int argc, char** argv) {
         core.prefs.emoji = false;   // 你好 有表情 👋 😊：这里只看选词记忆
         std::string before = engine.serializeLearned();
         auto pickWord = [&](const std::string& w) {
-            for (size_t i = 0; i < core.panel().items.size() && i < 9; i++)
-                if (core.panel().items[i] == w) { run(core, ch(U'1' + char32_t(i)), w.c_str()); return true; }
+            // 12-18 起前面多了猜的词，单字可能在第 2 页：翻页找
+            for (int page = 0; page < 4; page++) {
+                for (size_t i = 0; i < core.panel().items.size() && i < 9; i++)
+                    if (core.panel().items[i] == w) { run(core, ch(U'1' + char32_t(i)), w.c_str()); return true; }
+                if (core.panel().page + 1 >= core.panel().pages) break;
+                run(core, kind(Key::PageDown), "pagedown");
+            }
             return false;
         };
         type(core, "nihao");
@@ -1138,6 +1170,40 @@ int main(int argc, char** argv) {
         core.wordMemory = &memory;
         engine.options.learn = true;
         auto fresh = [&](InputMode m) { core.reset(); core.takeOps(); doc.clear(); composition.clear(); core.clearRun(); core.mode = m; };
+        // 0.9.15 拼音、日文里夹着打英文单词（和 iPhone、Mac 的 MixedEnglish 同一套规则）
+        {
+            auto items = [&] { std::string j; for (size_t i = 0; i < core.panel().items.size() && i < 5; i++) j += core.panel().items[i] + " "; return j; };
+            auto hasAscii5 = [&] { for (size_t i = 0; i < core.panel().items.size() && i < 5; i++) if (ImeCore::isEnglishWord(core.panel().items[i])) return true; return false; };
+            fresh(InputMode::Hans); type(core, "hello");
+            check("mixed: hello first in pinyin", !core.panel().items.empty() && core.panel().items[0] == "hello", items());
+            type(core, " "); expect("mixed: space commits hello", "hello");
+            fresh(InputMode::Hans); type(core, "men");
+            check("mixed: men (pinyin) 3rd", core.panel().items.size() > 2 && core.panel().items[2] == "men" && core.panel().items[0] != "men", items());
+            fresh(InputMode::Hans); type(core, "nihao");
+            check("mixed: nihao no English in top 5", !hasAscii5(), items());
+            fresh(InputMode::Hans); type(core, "wsm");
+            check("mixed: wsm no English", !hasAscii5(), items());
+            fresh(InputMode::Hans); type(core, "beautif");
+            check("mixed: beautif → beautiful", items().find("beautiful ") != std::string::npos, items());
+            fresh(InputMode::Hans); run(core, ch('H', true), "H"); type(core, "ello ");
+            expect("mixed: ⇧H ello + space = Hello", "Hello ");
+            fresh(InputMode::Hans);
+            static std::string jd2, jc2;
+            { std::ifstream f("../../KeyboardUI/Resources/ja_dict.txt", std::ios::binary); std::stringstream b; b << f.rdbuf(); jd2 = b.str(); }
+            { std::ifstream f("../../KeyboardUI/Resources/ja_conn.bin", std::ios::binary); std::stringstream b; b << f.rdbuf(); jc2 = b.str(); }
+            static JapaneseEngine ja2;
+            ja2.load(jd2.data(), jd2.size(), (const unsigned char*)jc2.data(), jc2.size());
+            core.japanese = &ja2;
+            fresh(InputMode::Japanese); type(core, "meeting");
+            check("mixed: ja meeting first", !core.panel().items.empty() && core.panel().items[0] == "meeting", items());
+            fresh(InputMode::Japanese); type(core, "hello");
+            check("mixed: ja hello (へっお) 3rd", core.panel().items.size() > 2 && core.panel().items[2] == "hello", items());
+            fresh(InputMode::Japanese); type(core, "konnichiha");
+            check("mixed: ja konnichiha no English", !hasAscii5(), items());
+            fresh(InputMode::Japanese); type(core, "meeting 1");
+            core.japanese = nullptr;
+            fresh(InputMode::Hans);
+        }
         fresh(InputMode::Russian);
         type(core, "ghbdtn");
         check("ru: letters by ЙЦУКЕН", composition == "привет", composition);
